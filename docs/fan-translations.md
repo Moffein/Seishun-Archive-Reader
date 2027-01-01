@@ -14,7 +14,7 @@
 | [MSBA](#msba) | `Imports/msba/Mapped/` or `Imports/msba/patch_data.json.gz` |
 | [Special Operation Decagrammaton](#special-operation-decagrammaton) | `Imports/decagrammaton/TL-TEXT/` beside `RAW-TEXT-JP-Jp/` from the same release. `RAW-TEXT-GL-En/` is optional. |
 
-A selected pack supplies its own official fallback language. Missing or incompatible text uses that fallback, then English where available. Choose **Off** to restore your saved **Story text** language. Voice selection stays independent. LAN clients choose among the host's compiled packs independently.
+A selected pack supplies its own official fallback language. Missing or incompatible text uses that fallback, then English where available. Choose **Off** to restore your saved **Story text** language. Voice selection stays independent.
 
 ## Update, troubleshoot or remove a pack
 
@@ -521,7 +521,7 @@ For a custom family place Regular.woff2 and optionally Bold.woff2 under
 `UserAssets/Translations/Packs/<id>/Fonts/`. Each slot also accepts
 .ttf or .otf, in that order after .woff2. Regular is required for custom
 fonts. Missing glyphs fall back to game and system fonts. Use trusted fonts
-licensed for your use. LAN clients can download these fonts.
+licensed for your use.
 
 ## Private reference archives
 
