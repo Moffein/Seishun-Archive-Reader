@@ -46,12 +46,17 @@ function indexStoryEvents() {
 }
 
 function closeCompletedFolder(ep) {
-  if (ep.fieldFolder && ep.lastInFieldFolder) expandedEvents.delete(ep.fieldFolder)
+  if (ep.fieldNumber) {
+    if (ep.fieldFolder && !ep.lastInFieldFolder) return false
+    if (ep.fieldFolder) expandedEvents.delete(ep.fieldFolder)
+    return true
+  }
   const host = eventParents.get(ep)
-  if (!host) return
+  if (!host) return false
   // Split events have a separate dropdown for each run of episodes.
   const block = eventBlocks.get(host).find(({ rows }) => rows.at(-1) === ep)
   if (block) expandedEvents.delete(block.rows[0].id)
+  return !!block
 }
 
 function expandStoryEvent(ep) {
@@ -600,6 +605,14 @@ valentineSearch.id = 'valentineSearch'
 valentineSearch.hidden = true
 $('episodes').before(valentineSearch)
 
+function revealEpisode(ep) {
+  const row = $('episodes').querySelector('[data-episode-id="' + CSS.escape(ep.id) + '"]')
+  if (!row) return
+  const closed = row.closest('details:not([open])')
+  const target = closed ? closed.querySelector('summary') : row
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' })
+}
+
 function showEpisodes(group, q) {
   function episodePanel(id) {
     const panel = element('details', '', 'story-event')
@@ -617,6 +630,7 @@ function showEpisodes(group, q) {
   function episodeButton(e, i) {
     const progress = read(e.id, null)
     const el = button('', () => start(e), 'ep')
+    el.dataset.episodeId = e.id
     const name = element('span', labelFor(e, 'title'))
     if (progress?.at > 0 && !progress.done) name.prepend(element('small', libraryLabel('IN PROGRESS')))
     const number = episodeNumber(e, i, selection.act)
@@ -687,6 +701,7 @@ function showEpisodes(group, q) {
       const parent = byId.get(ep.fieldFolder)
       const summary = element('summary')
       if (parent?.fieldHeader) {
+        summary.dataset.episodeId = parent.id
         panel.classList.add('field-episode')
         summary.append(element('b', String(parent.episodeNumber).padStart(2, '0')),
           element('span', labelFor(parent, 'title')))

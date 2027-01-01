@@ -1027,6 +1027,7 @@ function options(text) {
 // Adjacent objectives share one script and Back history. Checkpoints are
 // relative to each entry so it can also be launched directly from the list.
 let fieldRun = []
+let returnEpisode
 function fieldEntries(ep) {
   if (!ep.fieldBanners) return []
   const run = []
@@ -1045,10 +1046,12 @@ function syncField() {
   if (!fieldRun.length) return
   const next = activeField()
   if (!next || current === next.item) return
-  for (const part of fieldRun.slice(fieldRun.findIndex(p => p.item === current), fieldRun.indexOf(next))) {
-    const ep = part.item
+  const start = fieldRun.findIndex(p => p.item === current)
+  const end = fieldRun.indexOf(next)
+  for (let i = start; i >= 0 && i < end; i++) {
+    const ep = fieldRun[i].item
     save(ep.id, { done: true, fieldGroups: ep.groups.join(',') })
-    closeCompletedFolder(ep)
+    if (closeCompletedFolder(ep)) returnEpisode = fieldRun[i + 1].item
   }
   current = next.item
 }
@@ -1146,6 +1149,7 @@ async function openStory(ep, resume = false) {
   calm()
   window.emotes?.load()
   $('background').style.backgroundImage = 'none' // Not the picture the last story ended on.
+  returnEpisode = null
   fieldRun = run
   if (run.length) {
     steps = []
@@ -2080,6 +2084,8 @@ async function exit() {
   const pos = $('episodes').scrollTop
   await renderLibrary()
   $('episodes').scrollTop = pos
+  if (returnEpisode) revealEpisode(returnEpisode)
+  returnEpisode = null
 }
 function nextEpisode() {
   if (storyOrigin || current.bookId === valentineId || !list.includes(current)) return
@@ -2101,7 +2107,7 @@ async function finish(replayed = false) {
   blockSpaceUntilRelease = spaceHeld
   const following = nextEpisode()
   save(current.id, finishedStory(current.fieldBanners ? current.groups.join(',') : undefined))
-  closeCompletedFolder(current)
+  returnEpisode = closeCompletedFolder(current) ? following : null
   // Continue moves on like Next does. Without a next episode it has nothing to offer.
   save('last', following?.id ?? '')
   if (storyOrigin || current.bookId === valentineId) {
