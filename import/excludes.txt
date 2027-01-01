@@ -1,0 +1,4 @@
+# UnityPy's optional AudioClip.samples path requires the proprietary engine.
+# Seishun Archive Reader reads the underlying clip bytes directly instead.
+fmod-toolkit
+pyfmodex

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Imazen.WebP.NativeRuntime.All" Version="1.6.1" />
+    <Content Include="StoryIndex.cjs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../NOTICE" Link="web/notices.txt" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="Always" />
+    <Content Include="web/**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../import/node_modules/@esotericsoftware/spine-webgl/dist/iife/spine-webgl.min.js"
+             Link="web/spine.js" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../import/node_modules/@esotericsoftware/spine-webgl/dist/iife/spine-webgl.min.js')" />
+    <Content Include="../import/node_modules/@esotericsoftware/spine-webgl/LICENSE"
+             Link="Spine-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../import/node_modules/@esotericsoftware/spine-webgl/LICENSE')" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A change in these files recompiles every fan translation at the next start.
+         Exclude only code that cannot affect them. tests/fan_compiling.py checks the list. -->
+    <FanCompilerSource Include="*.cs;StoryViewer.csproj"
+                       Exclude="FanCache.cs;FanEndpoints.cs;Portrait.cs;Program.cs;UserFiles.cs;UserProgress.cs;UserSettings.cs;UserVideos.cs" />
+  </ItemGroup>
+  <!-- import/fan_cache.py reads the result, since every build gives a different StoryViewer.dll. -->
+  <Target Name="FanCompilerVersion" BeforeTargets="AssignTargetPaths">
+    <GetFileHash Files="@(FanCompilerSource)">
+      <Output TaskParameter="Items" ItemName="FanCompilerHash" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(IntermediateOutputPath)fan-compiler.txt" Overwrite="true"
+                      Lines="@(FanCompilerHash->'%(Filename)%(Extension) %(FileHash)')" />
+    <ItemGroup>
+      <Content Include="$(IntermediateOutputPath)fan-compiler.txt" Link="fan-compiler.txt"
+               CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seishun Archive Reader</title>
+    <link rel="icon" href="/covers/npc_portrait_arona.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="/fonts.css" />
+    <script defer src="spine.js"></script>
+    <script defer src="memo.js"></script>
+    <script defer src="fx.js"></script>
+    <script defer src="live.js"></script>
+    <script defer src="blinking.js"></script>
+    <script defer src="weather.js"></script>
+    <script defer src="emotes.js"></script>
+    <script defer src="motions.js"></script>
+    <script defer src="localization.js"></script>
+    <script defer src="events.js"></script>
+    <script defer src="field.js"></script>
+    <script defer src="common.js"></script>
+    <script defer src="progress.js"></script>
+    <script defer src="fonts.js"></script>
+    <script defer src="settings.js"></script>
+    <script defer src="menumusic.js"></script>
+    <script defer src="frulink.js"></script>
+    <script defer src="library.js"></script>
+    <script defer src="attachments.js"></script>
+    <script defer src="momotalk.js"></script>
+    <script defer src="videos.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <main id="library">
+      <header>
+        <div class="brand">
+          <svg width="35" height="35" viewBox="0 0 36 36" fill="currentColor">
+            <path d="M2 7l14 3v21L2 27zm32 0-14 3v21l14-4z" />
+            <path fill="#35ceff" d="M18 0l2 5 5 1-5 2-2 6-2-6-5-2 5-1z" /></svg
+          ><span>Seishun Archive Reader</span>
+        </div>
+        <div class="tools">
+          <button class="gold" id="resume" hidden>▶ Continue</button>
+          <label class="search"
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 7 7" /></svg
+            ><input
+              id="query"
+              type="search"
+              placeholder="Search all stories"
+              aria-label="Search all stories"
+          /></label>
+          <button class="settings" title="Settings" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+      <nav id="tabs"></nav>
+      <section id="memo" hidden aria-label="Memorial Lobbies">
+        <div class="memo-help">
+          <strong id="memoCount"></strong>
+          <span>Tap to skip the opening. Tap the student to talk. Hold or stroke their head to pat. Drag elsewhere to guide their gaze.</span>
+          <span>Tap near the top corners for buttons. Exit with <kbd>Esc</kbd> or Back</span>
+        </div>
+        <div id="memoGrid"></div>
+      </section>
+      <section id="videos" hidden aria-label="Videos">
+        <strong id="videoCount"></strong>
+        <div id="videoGrid"></div>
+      </section>
+      <section id="shelves">
+        <aside id="bookPanel">
+          <label id="listSearch" hidden>
+            <input type="search" id="listQuery" autocomplete="off" />
+          </label>
+          <div id="books"></div>
+          <div id="noMatches" role="status" hidden></div>
+        </aside>
+        <article id="details">
+          <div id="hero">
+            <div id="banner"></div>
+            <img id="lead" alt="" />
+            <div id="heading">
+              <small id="kind"></small>
+              <h1 id="book"></h1>
+            </div>
+            <button id="frulinkButton" hidden></button>
+          </div>
+          <div id="chapters">
+            <select id="chapter" aria-label="Choose chapter"></select
+            ><span id="amount"></span>
+          </div>
+          <div id="episodes"></div>
+        </article>
+        <article id="chat" hidden>
+          <div class="pink">
+            <strong>MomoTalk</strong>
+            <button id="restartChat">↻ Restart</button>
+          </div>
+          <div id="chatProfile">
+            <div id="profilePortrait"></div>
+            <div class="profile-copy">
+              <strong id="contact"></strong>
+              <p id="profileStatus"></p>
+              <span id="profileBirthday">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 1c-1 2-2.5 3-2.5 5a2.5 2.5 0 0 0 5 0C14.5 4 13 3 12 1ZM11 9h2v2h6a3 3 0 0 1 3 3v2q-2 2-5 0-2.5 2-5 0-2.5 2-5 0-3 2-5 0v-2a3 3 0 0 1 3-3h6ZM2 18q2 2 5 0 2.5 2 5 0 2.5 2 5 0 3 2 5 0v4H2Z"/>
+                </svg>
+                <span id="birthdayText"></span>
+              </span>
+            </div>
+          </div>
+          <div class="chat-tabs" role="tablist" aria-label="MomoTalk views">
+            <button id="showMessages" role="tab" aria-controls="messages">Messages</button>
+            <button id="showStories" role="tab" aria-controls="relationshipStories">Stories</button>
+          </div>
+          <div id="messages" role="tabpanel" aria-labelledby="showMessages"></div>
+          <div id="reply" aria-live="polite"></div>
+          <div id="relationshipStories" role="tabpanel" aria-labelledby="showStories" hidden></div>
+        </article>
+      </section>
+    </main>
+    <main id="reader" hidden>
+      <section id="stage">
+        <div id="scenery"><div id="background"></div></div>
+        <canvas id="live" hidden></canvas>
+        <div id="flash"></div>
+        <div id="former"><div></div></div>
+        <!-- For white silhouettes: how opaque they are, in the linear light in which the game mixes colours. app.js adapts
+             it to the picture behind them. -->
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+          <filter id="linear" color-interpolation-filters="sRGB">
+            <feComponentTransfer><feFuncA type="identity" /></feComponentTransfer>
+          </filter>
+        </svg>
+        <div id="cast"></div>
+        <canvas id="weather" hidden></canvas>
+        <div id="emotes"></div>
+        <img id="popup" hidden alt="" />
+        <div id="captions"></div>
+        <video id="film" playsinline hidden></video>
+        <div id="cutscene" hidden>In-Game Cutscene</div>
+        <div id="location" hidden></div>
+        <div id="dialogue">
+          <div id="who"><b id="speaker"></b><span id="club"></span></div>
+          <div id="line"></div>
+          <i></i>
+        </div>
+        <div id="choices" hidden></div>
+        <div id="battle" hidden aria-live="polite">
+          <p id="battleText"></p>
+          <div id="battleResult"></div>
+        </div>
+        <canvas id="downpour" hidden></canvas>
+        <canvas id="glare" hidden></canvas>
+        <canvas id="tint" hidden></canvas>
+        <div id="veil"></div>
+        <div id="controls">
+          <button id="exit">‹ Library</button>
+          <div>
+            <button id="back" title="Previous line">◀</button><button id="auto">AUTO</button
+            ><button id="log">LOG</button><button class="settings" aria-label="Settings">⚙</button
+            ><button id="hide" title="Hide interface">−</button>
+            <button id="skipFilm" title="Skip movie (Space)" hidden>Skip</button>
+          </div>
+        </div>
+        <progress id="progress"></progress>
+        <div id="memoBar">
+          <button id="memoExit">‹ MemoLobbies</button>
+          <div>
+            <button class="settings" title="Settings" aria-label="Settings">⚙</button>
+            <button id="memoText" title="Toggle subtitles">Text</button
+            ><button id="memoHide" title="Hide buttons. Click near them to bring them back.">−</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <div class="bar">
+        <strong id="modalTitle"></strong><button id="close" aria-label="Close">×</button>
+      </div>
+      <section id="content"></section>
+    </dialog>
+    <dialog id="theater" aria-labelledby="theaterTitle">
+      <div class="bar">
+        <strong id="theaterTitle"></strong>
+        <label>Volume <input id="theaterVolume" type="range" min="0" max="1" step=".01" value="1" /></label>
+        <button id="theaterClose" aria-label="Close">×</button>
+      </div>
+      <video id="theaterFilm" controls playsinline></video>
+      <p id="theaterError" hidden>This browser cannot play this video’s format. Another browser may be able to.</p>
+    </dialog>
+    <dialog id="notices" aria-labelledby="noticesTitle">
+      <div class="bar">
+        <strong id="noticesTitle">Third-Party Notices</strong>
+        <button id="noticesClose" aria-label="Close notices">×</button>
+      </div>
+      <pre id="noticesText" tabindex="0" autofocus></pre>
+    </dialog>
+    <template id="prefs">
+      <label>Sensei’s Name <input id="username" maxlength="24" placeholder="Leave blank for Sensei" /></label>
+      <label>Main Menu Music <input id="menuMusic" type="checkbox" /></label>
+      <label>Hide Crossover Content <input id="hideCrossoverContent" type="checkbox" /></label>
+      <details class="settings-section">
+        <summary>Text</summary>
+        <label
+          >Text Speed
+          <select id="speed">
+            <option value="42">Slow</option>
+            <option value="22">Normal</option>
+            <option value="10">Fast</option>
+            <option value="0">Instant</option>
+          </select></label
+        >
+        <label
+          >Language
+          <select id="textLanguage"></select></label
+        >
+        <label
+          >Fan Translation
+          <select id="fanPack"><option value="">Off</option></select></label
+        >
+      </details>
+      <details class="settings-section">
+        <summary>Voice</summary>
+        <label
+          >Voice Language
+          <select id="language">
+            <option value="both">Any available</option>
+            <option value="jp">Japanese</option>
+            <option value="kr">Korean</option>
+            <option value="off">Off</option>
+          </select></label
+        >
+        <label>Voice Volume <input id="voice" type="range" min="0" max="1" step=".01" /></label>
+      </details>
+      <details class="settings-section">
+        <summary>Sound</summary>
+        <label>Music Volume <input id="volume" type="range" min="0" max="1" step=".01" /></label>
+        <label>SFX Volume <input id="effects" type="range" min="0" max="1" step=".01" /></label>
+      </details>
+      <details class="settings-section">
+        <summary>Graphics</summary>
+        <label>Enable Story L2Ds <input id="l2d" type="checkbox" /></label>
+        <label>Character Idle Animations <input id="idle" type="checkbox" /></label>
+        <label>Visual Effects <input id="visuals" type="checkbox" /></label>
+        <label>Enable Motion <input id="motion" type="checkbox" /></label>
+      </details>
+      <div id="fullBar"><button id="full">Toggle Fullscreen</button></div>
+      <p>
+        Click, Space or → to advance. ← goes back. H hides the interface. Esc returns to the library.
+      </p>
+      <button id="openNotices">Third-Party Notices</button>
+    </template>
+  </body>
+</html>
