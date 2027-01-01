@@ -1051,9 +1051,10 @@ function syncField() {
   for (let i = start; i >= 0 && i < end; i++) {
     const ep = fieldRun[i].item
     save(ep.id, { done: true, fieldGroups: ep.groups.join(',') })
-    if (closeCompletedFolder(ep)) returnEpisode = fieldRun[i + 1].item
+    closeCompletedFolder(ep)
   }
   current = next.item
+  returnEpisode = current
 }
 function snapshot() {
   const part = activeField()
@@ -1149,7 +1150,6 @@ async function openStory(ep, resume = false) {
   calm()
   window.emotes?.load()
   $('background').style.backgroundImage = 'none' // Not the picture the last story ended on.
-  returnEpisode = null
   fieldRun = run
   if (run.length) {
     steps = []
@@ -1163,6 +1163,7 @@ async function openStory(ep, resume = false) {
     }
   } else steps = storySteps(parts, ep)
   current = ep
+  returnEpisode = origin ? null : ep
   storyOrigin = origin
   $('exit').textContent = origin ? '‹ MomoTalk' : '‹ Library'
   auto = false
@@ -2107,7 +2108,8 @@ async function finish(replayed = false) {
   blockSpaceUntilRelease = spaceHeld
   const following = nextEpisode()
   save(current.id, finishedStory(current.fieldBanners ? current.groups.join(',') : undefined))
-  returnEpisode = closeCompletedFolder(current) ? following : null
+  closeCompletedFolder(current)
+  returnEpisode = following
   // Continue moves on like Next does. Without a next episode it has nothing to offer.
   save('last', following?.id ?? '')
   if (storyOrigin || current.bookId === valentineId) {

@@ -610,7 +610,7 @@ function revealEpisode(ep) {
   if (!row) return
   const closed = row.closest('details:not([open])')
   const target = closed ? closed.querySelector('summary') : row
-  target.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' })
+  target.scrollIntoView({ block: 'center', inline: 'nearest', container: 'nearest' })
 }
 
 function showEpisodes(group, q) {
