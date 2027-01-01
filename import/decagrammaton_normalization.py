@@ -1,4 +1,4 @@
-"""Compare source text and adapt choice and username markup for Global."""
+"""Compare source text and adapt choice markers for Global. The wording always stays the translator's."""
 import re
 
 CHOICE = re.compile(r'^\s*(\[ns\d*\])', re.I)
@@ -34,11 +34,6 @@ def normalize(text, current, japanese=''):
     if (choices and len(choices) == len(lines) and all(choices)
             and all(line.strip() and not line.lstrip().startswith('[') for line in lines)):
         text = '\n'.join(marker[1] + ' ' + line.strip() for marker, line in zip(choices, lines))
-
-    if (current.count('[USERNAME]') == 1 and '[USERNAME] Sensei' in current
-            and (not japanese.strip() or '[USERNAME]' in japanese.upper())
-            and '[USERNAME]' not in text.upper() and len(re.findall(r'\bSensei\b', text)) == 1):
-        text = re.sub(r'\bSensei\b', '[USERNAME] Sensei', text)
     return text
 
 

@@ -33,6 +33,12 @@ def check():
     assert texts('10030060') == ['[s] "Answer"']
     assert texts('90000155') == ['Hello [USERNAME]']
     assert '10049140' not in data['scenes']
+    # The translator may leave the player's name out, but not add one that no source has.
+    data = compile_fan({}, **{'90000155': {25: 'Hello Sensei'}})
+    assert not data['rejected']
+    assert texts('90000155') == ['Hello Sensei']
+    data = compile_fan({}, **{'90000155': {25: '[USERNAME], [USERNAME] and [USERNAME]'}})
+    assert data['rejected'] == {'90000155': [25]}
     data = compile_fan({}, **{
         '10034070': {138: '[s16]First[s16]Second'},
         '10030060': {177: '[s]Meaningful[s]Answer'},

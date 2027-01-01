@@ -110,7 +110,7 @@ Include at least one translation table. For example, `Packs/example/ScenarioScri
 1000006-33 = "Hello. This is Rikuhachima from Problem Solver 68."
 ```
 
-Each UTF-8 scenario file uses the original group number. Count raw lines from one, including commands. Supply only display text. Keep required choice tags and username tokens. You can reorder uniquely numbered choices. Move each tag with its answer because playback and saved answers follow the branch ID. The username count may match either the English or Japanese source. The translator controls inline pauses. See [MomoTalk](#momotalk) for a pack containing only messages or profiles.
+Each UTF-8 scenario file uses the original group number. Count raw lines from one, including commands. Supply only display text. Keep required choice tags. You can reorder uniquely numbered choices. Move each tag with its answer because playback and saved answers follow the branch ID. You may leave out `[USERNAME]`, but not use it more often than the English or Japanese source does. The translator controls inline pauses. See [MomoTalk](#momotalk) for a pack containing only messages or profiles.
 
 ### Keeping native scenarios compatible with updates
 
@@ -323,7 +323,7 @@ See Cache/Reports/decagrammaton.json under UserAssets/Translations.
 absentGroups counts entries per missing scenario group. This can include
 unreleased content and regional differences. unresolved lists unverified
 positions in present groups. redundant lists shifted lines already present in
-English. normalized records choice and username repairs before the
+English. normalized records choice marker repairs before the
 viewer checks them. commands lists ignored directives, excludedMenu
 lists unverified IDs, and rejected records viewer compatibility failures.
 

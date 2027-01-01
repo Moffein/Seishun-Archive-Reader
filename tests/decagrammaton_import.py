@@ -120,8 +120,8 @@ def check():
 
     assert normalize('One\nTwo', '[ns1] A\n[ns2] B') == '[ns1] One\n[ns2] Two'
     assert normalize('One', '[ns1] A\n[ns2] B') == 'One'
-    assert normalize('Hi Sensei!', '[USERNAME] Sensei') == 'Hi [USERNAME] Sensei!'
-    assert normalize('Sensei, Sensei', '[USERNAME] Sensei') == 'Sensei, Sensei'
+    # A name the translator left out stays out.
+    assert normalize('Hi Sensei!', '[USERNAME] Sensei', '[USERNAME]先生') == 'Hi Sensei!'
     caption = '[wa:10][log]Hi[wa:20]![/log]'
     assert normalize(caption, '[log]Hello[/log][wa:50]') == caption
     assert normalize('Hi!', 'Hello[wa:50]') == 'Hi!'

@@ -37,7 +37,7 @@ sealed class UserVideos
         return true;
     }
 
-    // Run once at startup, including in LAN mode. No browser writes to the host.
+    // Run once at startup. No browser writes to the host.
     public static void RefreshGuides(string assets)
     {
         var local = OperatingSystem.IsWindows() ? ".tools/node-win-x64/node.exe" : ".tools/node-linux-x64/bin/node";

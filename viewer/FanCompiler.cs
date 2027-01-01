@@ -53,9 +53,8 @@ sealed partial class LibraryCompiler
         foreach (Match pause in FanWait.Matches(raw))
             if (!int.TryParse(pause.Groups[1].Value, out var ms) || ms > 60000) return false;
         static int Usernames(string value) => Regex.Count(value, @"\[USERNAME\]", RegexOptions.IgnoreCase);
-        int count = Usernames(text);
-        return count == Usernames(original)
-            || (!string.IsNullOrWhiteSpace(japanese) && count == Usernames(japanese));
+        // Leaving the player's name out is up to the translator. Only reject names that no source has.
+        return Usernames(text) <= Math.Max(Usernames(original), Usernames(japanese ?? ""));
     }
 
     Dictionary<string, string> FanLabels(FanInput pack, Dictionary<string, int> rejectedLabels)
