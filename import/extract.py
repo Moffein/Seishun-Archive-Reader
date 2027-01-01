@@ -156,10 +156,13 @@ def tables(names=None):
                  'Character','Localize','LocalizeEtc','LocalizeCharProfile','AcademyMessanger','EventContentScenario','EventContentStage','ContentsScenario',
                  'ScenarioTransition','ScenarioBGEffect','ScenarioCharacterEmotion','ScenarioScript'):
         print('Reading', name, flush=True)
-        with (work/(name+'.bin')).open('wb') as f:
+        # --scripts-only and --battles-only replace the tables of the active library.
+        partial = work/(name+'.bin.part')
+        with partial.open('wb') as f:
             for (row,) in db.execute(f'SELECT Bytes FROM {name}DBSchema ORDER BY rowid'):
                 f.write(struct.pack('<I', len(row)))
                 f.write(row)
+        partial.replace(work/(name+'.bin'))
     db.close()
 
 def catalog():

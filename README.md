@@ -74,6 +74,27 @@ Close the reader before updating its source files.
   install command above. Setup verifies the new library and moves the previous
   one to `.backups/`.
 
+### Library backups
+
+When backups exist, setup ends by listing them with their dates and sizes. Enter the
+numbers to delete, `all` to delete every backup, or press Enter to keep them.
+Setup asks for confirmation and never deletes a backup on its own.
+
+To check the new library first, keep the backups and return to the list later with
+`install.bat --backups` on Windows or `./install.sh --backups` on Linux.
+
+### If setup stops partway
+
+Run the same command again. Nothing needs to be deleted first. Setup replaces
+unfinished tools, removes temporary files of the stopped run and keeps your existing
+library until the new one is verified. A stopped import starts over.
+
+After a failed import, its temporary files stay for diagnosis until the next run
+of setup. To remove them without importing again, use `--skip-import`.
+
+Setup deletes its downloads when it finishes. Keep `.tools`, `.venv`, `.import` and
+`import/node_modules`. The reader, fan translations and later rebuilds use them.
+
 ## Reading and playback
 
 - **Battles.** Interludes advance automatically. Click or press Space to reveal

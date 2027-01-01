@@ -1,11 +1,11 @@
 """Stage and verify imported assets before replacing the active library."""
-from contextlib import ExitStack
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 import time
+
+from recovery import import_stage, publish, script_backup
 
 
 def locate_resource(game):
@@ -39,26 +39,16 @@ def run_stills(run, project, python, node, dotnet):
 
 def rebuild_scripts(project, env, python, dotnet):
     """Recompile the story scripts in place, restoring them if anything fails."""
-    assets = project/'Assets'
-    backup = project/'.backups'/f'scripts-{time.time_ns()}'
-    backup.mkdir(parents=True)
-    shutil.copytree(assets/'scenes', backup/'scenes')
-    shutil.copy2(assets/'library.json', backup/'library.json')
     env = dict(env, PYTHONPATH=str(project/'import'))
 
     def run(*command):
         subprocess.run([str(s) for s in command], cwd=project, env=env, check=True)
 
-    try:
+    with script_backup(project):
         run(python, '-c', 'import extract; extract.tables()')
         run(python, '-c', "from pathlib import Path; from story_labels import ui_labels; ui_labels(Path('.import/Localize.bin'))")
         run(dotnet, project/'app/StoryViewer.dll', '--compile')
         run(python, project/'tests/verify.py')
-    except BaseException:
-        shutil.copytree(backup/'scenes', assets/'scenes', dirs_exist_ok=True)
-        shutil.copy2(backup/'library.json', assets/'library.json')
-        print(f'Story scripts were restored from {backup}', flush=True)
-        raise
 
 
 def import_scripts(project, source, python, dotnet, table_key=None):
@@ -72,43 +62,37 @@ def import_scripts(project, source, python, dotnet, table_key=None):
 def import_live2d(project, source, python, node, dotnet, table_key=None):
     """Add the animated scenes to an existing library."""
     source = locate_resource(source)
-    stage = Path(tempfile.mkdtemp(dir=project, prefix='.import-'))
     env = dict(os.environ, BA_RESOURCE_ROOT=str(source), PYTHONUNBUFFERED='1')
     if table_key:
         env['BA_TABLE_KEY'] = table_key
+    with import_stage(project) as stage:
+        def run(*command):
+            subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
 
-    def run(*command):
-        subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
-
-    print(f'Importing animated scenes from {source}\nTemporary files in {stage}', flush=True)
-    run_live2d(run, project, python, node)
-    target = project/'Assets/live'
-    if target.exists():
-        previous = project/'.backups'/f'live-{time.time_ns()}'
-        previous.parent.mkdir(exist_ok=True)
-        target.rename(previous)
-    (stage/'Assets/live').rename(target)
-    shutil.rmtree(stage)
+        print(f'Importing animated scenes from {source}\nTemporary files in {stage}', flush=True)
+        run_live2d(run, project, python, node)
+        backup = f'.backups/live-{time.time_ns()}'
+        publish(project, stage, [('Assets/live', 'Assets/live', backup)])
+        report_backup(project/backup, 'animated scenes')
     rebuild_scripts(project, env, python, dotnet)
 
 
 def import_stills(project, source, python, node, dotnet):
     """Draw the still pictures of the animated scenes again in an existing library."""
     source = locate_resource(source)
-    stage = Path(tempfile.mkdtemp(dir=project, prefix='.import-'))
     env = dict(os.environ, BA_RESOURCE_ROOT=str(source), PYTHONUNBUFFERED='1')
-    drawn = stage/'Assets/images'
-    drawn.mkdir(parents=True)
+    with import_stage(project) as stage:
+        drawn = stage/'Assets/images'
+        drawn.mkdir(parents=True)
 
-    def run(*command):
-        subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
+        def run(*command):
+            subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
 
-    print(f'Drawing stills from {source}\nTemporary files in {stage}', flush=True)
-    run_stills(run, project, python, node, dotnet)
-    stills = list(drawn.glob('*.webp'))
-    for still in stills:
-        still.replace(project/'Assets/images'/still.name)
-    shutil.rmtree(stage)
+        print(f'Drawing stills from {source}\nTemporary files in {stage}', flush=True)
+        run_stills(run, project, python, node, dotnet)
+        stills = list(drawn.glob('*.webp'))
+        for still in stills:
+            still.replace(project/'Assets/images'/still.name)
     print(f'Stills drawn: {len(stills)}', flush=True)
 
 
@@ -116,16 +100,14 @@ def import_assets(project, source, python, node, dotnet, table_key=None):
     source = locate_resource(source)
     if shutil.disk_usage(project).free < 20*1024**3:
         print('Allow about 20 GiB for assets and temporary textures. Available space may be insufficient.', flush=True)
-    stage = Path(tempfile.mkdtemp(dir=project, prefix='.import-'))
     env = dict(os.environ, BA_RESOURCE_ROOT=str(source), PYTHONUNBUFFERED='1')
     if table_key:
         env['BA_TABLE_KEY'] = table_key
+    with import_stage(project) as stage:
+        def run(*command):
+            subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
 
-    def run(*command):
-        subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
-
-    print(f'Importing from {source}\nTemporary files in {stage}', flush=True)
-    try:
+        print(f'Importing from {source}\nTemporary files in {stage}', flush=True)
         for script in ('extract.py', 'fonts.py', 'portraits.py'):
             run(python, project/'import'/script)
         run(node, project/'import/poses.mjs')
@@ -136,11 +118,7 @@ def import_assets(project, source, python, node, dotnet, table_key=None):
         run_live2d(run, project, python, node)
         run(python, project/'import/interactions.py')
         run(python, project/'tests/verify.py')
-    except BaseException:
-        print(f'Import did not finish. The active library was preserved. Diagnostic files remain in {stage}', flush=True)
-        raise
-    publish_library(project, stage)
-    shutil.rmtree(stage)
+        publish_library(project, stage)
 
 
 def publish_library(project, stage):
@@ -157,18 +135,11 @@ def publish_library(project, stage):
         path.rename(tables/path.name)
 
     stamp = time.time_ns()
-    backups = project/'.backups'
-    previous_assets = backups/f'Assets-{stamp}'
-    with ExitStack() as rollback:
-        for source, name in ((tables, '.import'), (stage/'Assets', 'Assets')):
-            target = project/name
-            if target.exists():
-                backups.mkdir(exist_ok=True)
-                previous = backups/f'{name.lstrip(".")}-{stamp}'
-                target.rename(previous)
-                rollback.callback(previous.rename, target)
-            source.rename(target)
-            rollback.callback(target.rename, source)
-        rollback.pop_all()
-    if previous_assets.exists():
-        print(f'Previous library kept at {previous_assets}', flush=True)
+    publish(project, stage, [('tables', '.import', f'.backups/import-{stamp}'),
+                             ('Assets', 'Assets', f'.backups/Assets-{stamp}')])
+    report_backup(project/f'.backups/Assets-{stamp}', 'library')
+
+
+def report_backup(backup, name):
+    if backup.exists():
+        print(f'Previous {name} kept at {backup}', flush=True)
