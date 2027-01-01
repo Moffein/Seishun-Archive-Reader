@@ -45,6 +45,15 @@ function indexStoryEvents() {
   }
 }
 
+function closeCompletedFolder(ep) {
+  if (ep.fieldFolder && ep.lastInFieldFolder) expandedEvents.delete(ep.fieldFolder)
+  const host = eventParents.get(ep)
+  if (!host) return
+  // Split events have a separate dropdown for each run of episodes.
+  const block = eventBlocks.get(host).find(({ rows }) => rows.at(-1) === ep)
+  if (block) expandedEvents.delete(block.rows[0].id)
+}
+
 function expandStoryEvent(ep) {
   if (ep.fieldHeader) expandedEvents.add(ep.id)
   if (ep.fieldFolder) expandedEvents.add(ep.fieldFolder)

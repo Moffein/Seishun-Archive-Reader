@@ -1048,6 +1048,7 @@ function syncField() {
   for (const part of fieldRun.slice(fieldRun.findIndex(p => p.item === current), fieldRun.indexOf(next))) {
     const ep = part.item
     save(ep.id, { done: true, fieldGroups: ep.groups.join(',') })
+    closeCompletedFolder(ep)
   }
   current = next.item
 }
@@ -2100,6 +2101,7 @@ async function finish(replayed = false) {
   blockSpaceUntilRelease = spaceHeld
   const following = nextEpisode()
   save(current.id, finishedStory(current.fieldBanners ? current.groups.join(',') : undefined))
+  closeCompletedFolder(current)
   // Continue moves on like Next does. Without a next episode it has nothing to offer.
   save('last', following?.id ?? '')
   if (storyOrigin || current.bookId === valentineId) {

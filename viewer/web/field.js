@@ -67,7 +67,7 @@ function groupFieldStories(entries, layout, { aliases, english, read, save, labe
         groups, title: ending ? 'Ending' : english(key) || 'Field Episode ' + number,
         fieldNumber: number, fieldPart: split ? i + 1 : undefined,
         // The legacy ID identifies the mission even when search hides its first row.
-        fieldFolder: folder,
+        fieldFolder: folder, lastInFieldFolder: !!folder && i === objectives.length - 1,
         sourceId: anchor.id, fieldHeading: mission.heading, sideQuest: mission.side,
         fieldBanners: ending ? {} : { [groups[0]]: key },
       }
