@@ -9,12 +9,13 @@ const unlistedFilms = new Set(['11002'])
 // is the same in every language. Other films are listed under their story's category. Null if the file is unusable.
 let musicVideos = null
 
-// A film's picture and sound for the chosen text and voice. Without a picture in that language it is the English one.
+// A film's picture and sound for the chosen text and voice. Without a picture in that language it is the English one,
+// or any other if setup did not import English.
 function filmFiles(id) {
   const film = filmGallery?.films[id]
   if (!film) return videos[id]
   const { video, sound } = (prefs.language === 'kr' && film.korean) || film
-  return [video[storyLocale()] || video.en, sound]
+  return [video[storyLocale()] || video.en || Object.values(video)[0], sound]
 }
 
 // The films that the listed episodes play, by ID, which is the order of their release. Two in one episode are numbered.

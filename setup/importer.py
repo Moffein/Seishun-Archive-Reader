@@ -96,7 +96,7 @@ def import_stills(project, source, python, node, dotnet):
     print(f'Stills drawn: {len(stills)}', flush=True)
 
 
-def import_assets(project, source, python, node, dotnet, table_key=None):
+def import_assets(project, source, python, node, dotnet, table_key=None, video_languages=None):
     source = locate_resource(source)
     if shutil.disk_usage(project).free < 20*1024**3:
         print('Allow about 20 GiB for assets and temporary textures. Available space may be insufficient.', flush=True)
@@ -111,7 +111,9 @@ def import_assets(project, source, python, node, dotnet, table_key=None):
         for script in ('extract.py', 'fonts.py', 'portraits.py'):
             run(python, project/'import'/script)
         run(node, project/'import/poses.mjs')
-        for script in ('extras.py', 'videos.py', 'effects.py', 'battles.py'):
+        run(python, project/'import/extras.py')
+        run(python, project/'import/videos.py', *(['--languages', *video_languages] if video_languages else []))
+        for script in ('effects.py', 'battles.py'):
             run(python, project/'import'/script)
         run_stills(run, project, python, node, dotnet)
         run(dotnet, project/'app/StoryViewer.dll', '--compile')

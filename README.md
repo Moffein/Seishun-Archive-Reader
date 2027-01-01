@@ -45,6 +45,20 @@ your Blue Archive installation folder.
 | Windows (Command Prompt) | `install.bat "C:\path\to\BlueArchive"` | `run.bat` |
 | Linux | `./install.sh "/path/to/BlueArchive"` | `./run.sh` |
 
+Setup asks which languages of the videos to import. Each one takes about 1.3 GiB.
+
+| Answer | Videos |
+| --- | --- |
+| Enter | EN, JP and KR |
+| `ALL` | Every language |
+| A list such as `EN TH` | Only those. Choose from `EN` (English), `JP` (Japanese), `KR` (Korean), `TH` (Thai) and `TW` (Traditional Chinese) |
+
+The game has no Japanese subtitles, so `JP` is the original voices with the English
+videos. Korean voices come with `KR`. The original voices are always included, and so
+is the English video wherever a chosen language has none. To answer in advance, add
+`--video-languages "EN JP KR"`. To change the languages later, run setup with
+`--videos-only` and the game folder. Story text is always imported in every language.
+
 After installation, use just the start command. The reader opens in your browser.
 If it doesn’t open automatically, visit [127.0.0.1:48931](http://127.0.0.1:48931/).
 Keep the terminal open while reading. Press Ctrl+C there to stop the reader.

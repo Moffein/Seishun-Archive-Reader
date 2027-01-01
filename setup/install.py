@@ -17,6 +17,7 @@ import zipfile
 
 from backups import offer_backups
 from recovery import MARKER, discard, is_complete, move, recover, remove_downloads, remove_folder, remove_leftovers, setup_lock, write_text
+import video_languages
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT/'.tools'
@@ -322,14 +323,21 @@ def arguments(argv):
     mode.add_argument('--menu-music-only', action='store_true', help='Add the event and minigame songs of the menu to an existing library')
     mode.add_argument('--event-lobbies-only', action='store_true', help='Add the event lobby backgrounds to an existing library')
     mode.add_argument('--frulink-only', action='store_true', help='Add the FruLink message board of Act 2 to an existing library')
-    mode.add_argument('--videos-only', action='store_true', help='Add the videos in all languages to an existing library')
+    mode.add_argument('--videos-only', action='store_true', help='Import the videos again, to add or remove languages in an existing library')
     mode.add_argument('--live2d-only', action='store_true', help='Import the animated scenes and rebuild, keeping the existing library')
     mode.add_argument('--stills-only', action='store_true', help='Draw the still pictures of the animated scenes again, keeping the existing library')
     mode.add_argument('--scripts-only', action='store_true', help='Compile the story scripts of an existing library again')
+    parser.add_argument('--video-languages', metavar='LIST', help='Languages of the videos, such as "EN JP KR", or ALL. Asked for if left out')
     keys = parser.add_mutually_exclusive_group()
     keys.add_argument('--prompt-table-key', action='store_true', help='Replace the saved ExcelDB key on an encrypted import')
     keys.add_argument('--table-key', help='Override the table format key for another compatible game build')
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.video_languages is not None:
+        try:
+            video_languages.parse(args.video_languages)
+        except ValueError as error:
+            parser.error(str(error))
+    return args
 
 
 def install(args):
@@ -358,6 +366,10 @@ def install(args):
         game = args.game or (str(ROOT/'BlueArchive') if (ROOT/'BlueArchive').exists() else
                              input('Path to your Blue Archive Global PC installation: ').strip().strip('"'))
         source = locate_resource(Path(game).expanduser())
+    # Every other option leaves the videos alone.
+    languages = None
+    if source and (args.videos_only or not any(value for name, value in vars(args).items() if name.endswith('_only'))):
+        languages = video_languages.choose(args.video_languages)
     TOOLS.mkdir(exist_ok=True)
     uv = os.environ.get('BA_SETUP_UV') or shutil.which('uv')
     if not uv:
@@ -395,7 +407,7 @@ def install(args):
             env = dict(os.environ, BA_RESOURCE_ROOT=str(source))
             if args.table_key:
                 env['BA_TABLE_KEY'] = args.table_key
-            script = ['extras.py', '--'+extra] if extra else ['videos.py']
+            script = ['extras.py', '--'+extra] if extra else ['videos.py', '--languages', *languages]
             run([python, ROOT/'import'/script[0], *script[1:]], cwd=ROOT, env=env)
         elif args.fonts_only or args.interactions_only:
             script = 'fonts.py' if args.fonts_only else 'interactions.py'
@@ -407,7 +419,7 @@ def install(args):
         elif args.live2d_only:
             import_live2d(ROOT, source, python, node, dotnet, args.table_key)
         else:
-            import_assets(ROOT, source, python, node, dotnet, args.table_key)
+            import_assets(ROOT, source, python, node, dotnet, args.table_key, languages)
     if (ROOT/'Assets/lobbies/index.json').is_file():
         run([python, ROOT/'import/previews.py'], cwd=ROOT)
 

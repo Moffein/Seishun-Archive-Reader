@@ -14,6 +14,7 @@ sys.path.insert(0, str(root/'setup'))
 import backups
 import importer
 import recovery
+import video_languages
 spec = importlib.util.spec_from_file_location('viewer_setup', root/'setup/install.py')
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
@@ -269,6 +270,50 @@ with recovery.script_backup(project):
         with self.assertRaises(KeyboardInterrupt), recovery.import_stage(self.project):
             raise KeyboardInterrupt
         self.assertFalse(list(self.project.glob('.import-*')))
+
+
+class VideoLanguageTests(unittest.TestCase):
+    def answer(self, *answers, given=None, terminal=True):
+        with patch('sys.stdin.isatty', return_value=terminal), patch('builtins.input', side_effect=answers) as ask:
+            chosen = video_languages.choose(given)
+        self.assertEqual(ask.call_count, len(answers))
+        return chosen
+
+    def test_answers(self):
+        everything = ['en', 'ja', 'ko', 'th', 'zh-TW']
+        for answer, expected in (('', ['en', 'ja', 'ko']), ('  ', ['en', 'ja', 'ko']), ('All', everything),
+                                 ('kr', ['ko']), ('TW, en', ['en', 'zh-TW']), ('Korean+thai', ['ko', 'th']),
+                                 ('zh-tw jp JP', ['ja', 'zh-TW'])):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.answer(answer), expected)
+                self.assertEqual(self.answer(given=answer), expected)
+
+    def test_unknown_language_is_asked_again(self):
+        self.assertEqual(self.answer('EN FR', 'EN'), ['en'])
+        with self.assertRaises(SystemExit), patch('sys.stderr', io.StringIO()):
+            setup.arguments(['--video-languages', 'FR'])
+
+    def test_unattended_setup_uses_the_default(self):
+        self.assertEqual(self.answer(terminal=False), ['en', 'ja', 'ko'])
+
+    def test_only_video_imports_ask(self):
+        """Stops at the next step after the question, before anything is installed."""
+        class Stop(Exception):
+            pass
+
+        with tempfile.TemporaryDirectory() as tmp, patch.multiple(setup, ROOT=Path(tmp), TOOLS=Path(tmp)/'.tools'), \
+                patch.object(importer, 'locate_resource', return_value=Path(tmp)), \
+                patch.object(setup, 'install_python_packages', side_effect=Stop), \
+                patch.dict(os.environ, BA_SETUP_UV='uv'):
+            for name in ('library.json', 'live/index.json'):
+                (Path(tmp)/'Assets'/name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp)/'Assets'/name).write_text('[]')
+            for option, asks in (([], True), (['--videos-only'], True), (['--fonts-only'], False),
+                                 (['--battles-only'], False), (['--menu-music-only'], False), (['--skip-import'], False)):
+                with self.subTest(option=option), patch.object(video_languages, 'choose') as choose:
+                    with self.assertRaises(Stop):
+                        setup.install(setup.arguments([*option, 'game']))
+                    self.assertEqual(choose.called, asks)
 
 
 class BackupTests(unittest.TestCase):

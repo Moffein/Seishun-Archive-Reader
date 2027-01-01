@@ -1,9 +1,12 @@
 """Copy the game's story films, Main Story recaps and promotional videos, and describe them for the viewer.
 
-video/index.json: every story film by ID and by file name, as [picture, sound] in English.
-video/gallery.json: the same films in other languages and with Korean voices, which scenes play them, the
+video/index.json: every story film by ID and by file name, as [picture, sound], in English if imported.
+video/gallery.json: the same films in the chosen languages and with Korean voices, which scenes play them, the
 promotional videos, and the recaps. The viewer does not show the recaps yet.
+
+--languages limits the import. Japanese stands for the original voices, which are always imported.
 """
+import argparse
 import json
 import re
 import shutil
@@ -26,24 +29,25 @@ def leaf(path):
 
 
 class Library:
-    """Files are chosen first and copied together, so that the space they need is known."""
+    """Files are found first and copied together, so that the space they need is known."""
     def __init__(self):
         media = [path for pattern in ('Scenario/*/*', 'Cafe/PV/*', 'Video/Main_Digest*', 'Audio/Videos/Main_Digest*')
                  for path in root.glob('*/MediaResources/' + pattern) if path.is_file()]
         self.paths = {path.stem.lower(): path for path in media}
-        self.chosen = {}
+        self.found = {}
 
     def find(self, *names):
         for name in names:
             if path := self.paths.get(name):
-                self.chosen[path.name.lower()] = path
+                self.found[path.name.lower()] = path
                 return path.name.lower()
         return ''
 
-    def copy(self, folder):
+    def copy(self, folder, names):
         folder.mkdir(parents=True, exist_ok=True)
         missing = {}
-        for name, path in self.chosen.items():
+        for name in sorted(names):
+            path = self.found[name]
             target = folder / name
             if not target.is_file() or target.stat().st_size != path.stat().st_size:
                 missing[target] = path
@@ -56,6 +60,34 @@ class Library:
             partial = target.with_name(target.name + '.part')
             shutil.copyfile(path, partial)
             partial.replace(target)
+
+    def remove_others(self, folder, names):
+        """Delete languages that are no longer wanted. Only files that the game still has, so they can come back."""
+        others = {path.name.lower() for path in self.paths.values()} - names
+        removed = [path for path in folder.iterdir() if path.name in others]
+        for path in removed:
+            path.unlink()
+        if removed:
+            print(f'Removed {len(removed)} video files in other languages', flush=True)
+
+
+def keep_languages(films, languages):
+    """Drop what was not chosen. English stays wherever a chosen language has no picture of its own."""
+    wanted = {'en' if language == 'ja' else language for language in languages}
+    for entry in films:
+        if 'ko' not in wanted:
+            entry.pop('korean', None)
+        for version in filter(None, (entry, entry.get('korean'))):
+            video = version['video']
+            kept = {language: name for language, name in video.items() if language in wanted}
+            if wanted - video.keys() and 'en' in video:
+                kept['en'] = video['en']
+            version['video'] = kept or video
+
+
+def files(films):
+    versions = [version for entry in films for version in (entry, entry.get('korean')) if version]
+    return {name for version in versions for name in (version['sound'], *version['video'].values()) if name}
 
 
 def pictures(library, base, row, english_only=False):
@@ -150,6 +182,9 @@ def scenes(db, films):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--languages', nargs='+', choices=['ja', *LANGUAGES], default=['ja', *LANGUAGES])
+    languages = parser.parse_args().languages
     db = database()
     library = Library()
     japanese = {number: FlatRow(data) for number, data in db.execute('SELECT * FROM Video_Global_JPDBSchema')}
@@ -157,7 +192,7 @@ def main():
         korean = {number: FlatRow(data) for number, data in db.execute('SELECT * FROM Video_Global_KRDBSchema')}
     except sqlcipher3.OperationalError:  # Game versions without Korean pictures.
         korean = {}
-    index, films = {}, {}
+    stories, films = {}, {}
     for number, data in db.execute('SELECT * FROM VideoDBSchema'):
         row = FlatRow(data)
         path = (row.texts(3) or [''])[0]
@@ -170,15 +205,22 @@ def main():
         if not entry:
             continue
         if story:
-            index[str(number)] = index[leaf(path)] = [entry['video']['en'], entry['sound']]
+            stories[str(number)] = stories[leaf(path)] = entry
         if not intro:
             films[str(number)] = entry
     promoted, listed = promotions(library)
     gallery = {'scenes': scenes(db, films), 'promotions': listed, 'recaps': recaps(db, films), 'films': films | promoted}
     db.close()
-    library.copy(out / 'video')
+    # Some entries are listed in both, and repeating this does not change them.
+    entries = [*stories.values(), *gallery['films'].values()]
+    keep_languages(entries, languages)
+    index = {key: [entry['video'].get('en') or next(iter(entry['video'].values())), entry['sound']]
+             for key, entry in stories.items()}
+    names = files(entries)
+    library.copy(out / 'video', names)
     for name, value in (('index', index), ('gallery', gallery)):
         (out / 'video' / (name + '.json')).write_text(json.dumps(value), encoding='utf8')
+    library.remove_others(out / 'video', names)
     print(f"{len(index) // 2} story videos, {len(gallery['promotions'])} promotional videos, {len(gallery['recaps'])} recaps")
 
 

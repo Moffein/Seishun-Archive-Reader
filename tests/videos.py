@@ -61,9 +61,10 @@ class Videos(unittest.TestCase):
     def add(self, table, number, **slots):
         self.db.execute(f'INSERT INTO {table}DBSchema VALUES (?, ?)', (number, record(_1=number, **slots)))
 
-    def run_import(self):
+    def run_import(self, *languages):
         self.db.commit()
-        result = subprocess.run([sys.executable, '-B', ROOT / 'import/videos.py'], cwd=self.work, text=True,
+        result = subprocess.run([sys.executable, '-B', ROOT / 'import/videos.py',
+                                 *(['--languages', *languages] if languages else [])], cwd=self.work, text=True,
                                 env=dict(os.environ, BA_RESOURCE_ROOT=str(self.game)), capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.folder = self.work / 'Assets/video'
@@ -107,6 +108,34 @@ class Videos(unittest.TestCase):
         _, gallery = self.run_import()
         self.assertEqual(gallery['recaps'], [])
         self.assertEqual(gallery['films']['11000']['korean']['video'], {'en': '1_ed_video_kr.mp4'})
+
+    def test_only_the_chosen_languages(self):
+        pick = lambda *languages: (self.run_import(*languages)[1]['films'], {path.name for path in self.folder.iterdir()})
+        films, names = pick('en', 'ja')
+        self.assertEqual(films['11000'], {'video': {'en': '1_ed_video_en.mp4'}, 'sound': '1_ed_sound.ogg'})
+        self.assertFalse([name for name in names if 'kr' in name])
+        self.assertEqual(pick('ja')[1], names)
+        films, names = pick('ko')
+        self.assertEqual(films['11000'], {
+            'video': {'ko': '1_ed_video_kr.mp4'}, 'sound': '1_ed_sound.ogg',
+            'korean': {'video': {'en': '1_ed_video_krvoice_en.mp4'}, 'sound': '1_ed_sound_kr.ogg'}})
+        # Nothing may be left without a picture, and the English files of the last run are gone.
+        self.assertEqual(films['11001']['video'], {'en': '2_sc_video.mp4'})
+        self.assertNotIn('1_ed_video_en.mp4', names)
+        self.assertIn('3_title_video_en.mp4', names)
+        # Thai has no picture here, so English stands in for it.
+        self.assertEqual(pick('ko', 'th')[0]['11000']['video'], {'en': '1_ed_video_en.mp4', 'ko': '1_ed_video_kr.mp4'})
+
+    def test_index_names_an_imported_picture(self):
+        index, _ = self.run_import('ko')
+        self.assertEqual(index['11000'], ['1_ed_video_kr.mp4', '1_ed_sound.ogg'])
+        self.assertEqual(index['10000'], ['3_title_video_en.mp4', '3_title_sound.ogg'])
+
+    def test_files_that_the_game_lacks_are_not_deleted(self):
+        self.run_import()
+        (self.folder / 'older_film.mp4').write_text('x')
+        self.run_import('en')
+        self.assertTrue((self.folder / 'older_film.mp4').is_file())
 
     def test_repeating_copies_only_what_changed(self):
         self.run_import()
