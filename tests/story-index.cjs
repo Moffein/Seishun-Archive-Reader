@@ -34,5 +34,6 @@ test('video guides list original episodes, ordered scripts and separate field sc
   assert.match(guide('EpisodeVideos'), /`m103150` .*?`x30` → `x20` → [*]Battle[*] → `x10`/)
   assert.match(guide('BattleVideos'), /m103150/)
   assert.match(guide('Cutscenes'), /sccutscene_demo.*found/)
+  assert.match(guide('Cutscenes'), /music off/)
   assert.match(guide('EpisodeVideos'), /Mission 1.*Objective.*x101.*Objective.*x102/s)
 })

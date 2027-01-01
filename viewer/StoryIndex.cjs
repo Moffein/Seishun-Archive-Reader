@@ -157,7 +157,8 @@ function videos(rows, assets, root) {
   const seen = new Set()
   save(dir, table([
     '# In-game cutscenes', '', note, '',
-    'Use the listed name, for example `ScCutScene_13000_01.webm`. The recording supplies the audio. Status reflects the last startup.',
+    'Use the listed name, for example `ScCutScene_13000_01.webm`. Status reflects the last startup.',
+    'Record with the game’s music off, but keep sound effects and voices on. The reader plays the story’s music during cutscenes, so music in the recording would be heard twice.',
   ], ['File name', 'Recording'], rows, row => {
     const names = groups(row).flatMap(videosFor)
       .filter(v => /^sccutscene_/i.test(v)).map(v => path.parse(v).name.toLowerCase())
