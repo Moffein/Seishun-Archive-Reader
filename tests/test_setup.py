@@ -37,7 +37,8 @@ class SetupTests(unittest.TestCase):
 
     def test_external_install_paths(self):
         with tempfile.TemporaryDirectory(prefix='story with spaces ') as tmp:
-            folder = Path(tmp)
+            # Setup returns the full path. On GitHub's Windows runner the temporary folder is a short one, RUNNER~1.
+            folder = Path(tmp).resolve()
             resource = self.resource(folder)
             for candidate in (folder, folder/'BlueArchive_Data', resource, resource.parent.parent):
                 self.assertEqual(importer.locate_resource(candidate), resource)
