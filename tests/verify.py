@@ -115,7 +115,7 @@ if (assets/'lobbies/index.json').is_file():
     assert len({m['model'] for m in gallery}) == len(gallery)
     for memo in gallery:
         assert memo['model'] in lobbies and memo['name'],memo['model']
-        require('lobbies',memo['model']+'_preview.webp')
+        require('images',memo['model']+'.webp')
         require('music',memo['music'])
         for box in memo['zones']:
             assert box['w'] > 0 and box['h'] > 0,(memo['model'],box)

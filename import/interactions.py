@@ -4,7 +4,6 @@ import json
 import math
 import os
 from pathlib import Path
-from PIL import Image
 
 from extract import load_bundle, root
 
@@ -78,16 +77,13 @@ def gallery(zones):
                 entries[model] = dict(model=model, episodeId=episode['id'],
                                       name=episode['book'], title=episode['title'],
                                       music=music, zones=boxes)
-                with Image.open(assets/'images'/step['bg']) as preview:
-                    preview.thumbnail((480, 270))
-                    preview.save(dest/(model+'_preview.webp'), quality=85, method=2)
     index = sorted(entries.values(), key=lambda entry: entry['name'].casefold())
     temp = dest/'index.json.tmp'
     temp.write_text(json.dumps(index, separators=(',', ':')))
     temp.replace(dest/'index.json')
-    # Earlier versions kept a second copy of the artwork here. Assets/live has it.
+    # Earlier versions kept previews and a second copy of the artwork here.
     for old in dest.iterdir():
-        if old.name != 'index.json' and not old.name.endswith('_preview.webp'):
+        if old.name != 'index.json':
             old.unlink()
     print(f'Indexed {len(index)} interactive Memorial Lobbies', flush=True)
 

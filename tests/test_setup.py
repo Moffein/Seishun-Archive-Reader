@@ -53,6 +53,25 @@ class SetupTests(unittest.TestCase):
             self.assertEqual((folder/'Assets/library.json').read_text(), '["existing"]')
             self.assertTrue(list(folder.glob('.import-*')))
 
+    def test_stills_replace_only_their_own_pictures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            resource = self.resource(folder/'source')
+            images = folder/'Assets/images'
+            images.mkdir(parents=True)
+            for name in ('one_home.webp', 'two_home.webp', 'street.jpg'):
+                (images/name).write_text('old')
+
+            def draw(command, cwd, **_):
+                if '--memories' in command and 'StoryViewer' in command[1]:
+                    (cwd/'Assets/images/one_home.webp').write_text('new')
+
+            with patch.object(importer.subprocess, 'run', draw):
+                importer.import_stills(folder, resource, sys.executable, 'node', 'dotnet')
+            self.assertEqual({path.name: path.read_text() for path in images.iterdir()},
+                             {'one_home.webp': 'new', 'two_home.webp': 'old', 'street.jpg': 'old'})
+            self.assertFalse(list(folder.glob('.import-*')))
+
     def test_archive_cannot_escape_destination(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

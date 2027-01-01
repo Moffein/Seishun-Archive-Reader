@@ -59,6 +59,30 @@ try
     var outline = Decode(renderer.Render("outline", "01", 832), 1024, 832);
     Check(outline[middle] == 255 && outline[middle + 1] == 0 && Math.Abs(outline[middle + 3] - 120) <= 2,
         "Transparent texture padding must not darken or tint the outline");
+    // Lobby stills mix grey 200 at half strength over grey 100 in linear light.
+    void Raw(string name, byte value) => File.WriteAllBytes(Path.Join(folder, name + ".rgba"),
+        [.. BitConverter.GetBytes(2), .. BitConverter.GetBytes(2),
+         .. Enumerable.Range(0, 4).SelectMany(_ => new byte[] { value, value, value, 255 })]);
+    Raw("base", 100);
+    Raw("sheet", 200);
+    var stills = new Portrait(folder, true);
+    foreach (var (name, blend, expected) in new[] { ("normal", null, 160), ("add", null, 173), ("multiply", "multiply", 89), ("screen", "screen", 166) })
+    {
+        object Part(string page, float opacity, bool add, string? blend) => new
+        {
+            page, xy = new[] { -1536, 1728, -1280, 1728, -1280, 1472, -1536, 1472 },
+            uv = new[] { 0, 0, 2, 0, 2, 2, 0, 2 }, triangles = new[] { 0, 1, 2, 0, 2, 3 }, opacity, add, blend
+        };
+        File.WriteAllText(Path.Join(folder, name + ".json"), JsonSerializer.Serialize(new
+        {
+            poses = new Dictionary<string, int[]> { ["default"] = [0, 1] },
+            layers = new[] { Part("base", 1, false, null), Part("sheet", .5f, name == "add", blend) }
+        }));
+        var mixed = Decode(stills.Render(name, "default"), 1536, 864);
+        int spot = (64 + 1536 * 64) * 4;
+        Check(Math.Abs(mixed[spot] - expected) <= 2 && mixed[spot + 3] == 255,
+            $"{name} gave {mixed[spot]} instead of {expected}");
+    }
     Decode(renderer.Render("gradient", "01"), 2048, 1664);
     Decode(renderer.Render("gradient", "01", 2400), 3072, 2496);
     Check(ReferenceEquals(renderer.Render("gradient", "missing", 832), renderer.Render("gradient", "01", 832)),

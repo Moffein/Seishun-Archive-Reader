@@ -31,6 +31,12 @@ def run_live2d(run, project, python, node):
     run(python, project/'import/emotes.py')
 
 
+def run_stills(run, project, python, node, dotnet):
+    run(python, project/'import/memories.py')
+    run(node, project/'import/poses.mjs', '--memories')
+    run(dotnet, project/'app/StoryViewer.dll', '--memories')
+
+
 def rebuild_scripts(project, env, python, dotnet):
     """Recompile the story scripts in place, restoring them if anything fails."""
     assets = project/'Assets'
@@ -86,6 +92,26 @@ def import_live2d(project, source, python, node, dotnet, table_key=None):
     rebuild_scripts(project, env, python, dotnet)
 
 
+def import_stills(project, source, python, node, dotnet):
+    """Draw the still pictures of the animated scenes again in an existing library."""
+    source = locate_resource(source)
+    stage = Path(tempfile.mkdtemp(dir=project, prefix='.import-'))
+    env = dict(os.environ, BA_RESOURCE_ROOT=str(source), PYTHONUNBUFFERED='1')
+    drawn = stage/'Assets/images'
+    drawn.mkdir(parents=True)
+
+    def run(*command):
+        subprocess.run([str(s) for s in command], cwd=stage, env=env, check=True)
+
+    print(f'Drawing stills from {source}\nTemporary files in {stage}', flush=True)
+    run_stills(run, project, python, node, dotnet)
+    stills = list(drawn.glob('*.webp'))
+    for still in stills:
+        still.replace(project/'Assets/images'/still.name)
+    shutil.rmtree(stage)
+    print(f'Stills drawn: {len(stills)}', flush=True)
+
+
 def import_assets(project, source, python, node, dotnet, table_key=None):
     source = locate_resource(source)
     if shutil.disk_usage(project).free < 20*1024**3:
@@ -103,10 +129,9 @@ def import_assets(project, source, python, node, dotnet, table_key=None):
         for script in ('extract.py', 'fonts.py', 'portraits.py'):
             run(python, project/'import'/script)
         run(node, project/'import/poses.mjs')
-        for script in ('extras.py', 'videos.py', 'effects.py', 'battles.py', 'memories.py'):
+        for script in ('extras.py', 'videos.py', 'effects.py', 'battles.py'):
             run(python, project/'import'/script)
-        run(node, project/'import/poses.mjs', '--memories')
-        run(dotnet, project/'app/StoryViewer.dll', '--memories')
+        run_stills(run, project, python, node, dotnet)
         run(dotnet, project/'app/StoryViewer.dll', '--compile')
         run_live2d(run, project, python, node)
         run(python, project/'import/interactions.py')

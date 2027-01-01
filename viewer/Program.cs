@@ -189,7 +189,9 @@ async Task Serve(HttpContext ctx)
         }
         else if (Regex.IsMatch(path, @"^/fonts/[a-zA-Z0-9_-]+\.ttf$")) file = Path.Join(assets, path);
         else if (Regex.IsMatch(path, @"^/cast/[a-zA-Z0-9_-]+\.(?:atlas|skel|webp)$")) file = Path.Join(assets, path);
-        else if (Regex.IsMatch(path, @"^/lobbies/[a-z0-9_-]+\.(?:json|atlas|skel|webp)$")) file = Path.Join(assets, path);
+        else if (Regex.IsMatch(path, @"^/lobbies/[a-z0-9_-]+\.json$")) file = Path.Join(assets, path);
+        else if (Regex.IsMatch(path, @"^/previews/[a-z0-9_-]+\.webp$"))
+            file = Path.GetFullPath(Path.Join("UserAssets", "Previews", "MemoLobbies", Path.GetFileName(path)));
         else if (Regex.IsMatch(path, @"^/(?:index\.html|style\.css|notices\.txt|[a-z]+\.js)$")) file = Path.Join(web, path);
         else if (Regex.IsMatch(path, @"^/(?:library\.json|ui\.json|(?:scenes|images|music|effects|kr|jp|covers|video|live)/[^/]+\.(?:json|webp|jpg|png|ogg|wav|mp4)|live/[^/]+\.(?:skel|atlas))$"))
         {

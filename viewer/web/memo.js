@@ -37,7 +37,11 @@ async function renderMemos(query, ticket) {
     const preview = element('img')
     preview.loading = 'lazy'
     preview.alt = ''
-    preview.src = '/lobbies/' + info.model + '_preview.webp'
+    preview.src = '/previews/' + info.model + '.webp'
+    preview.onerror = () => {
+      preview.onerror = null
+      preview.src = '/images/' + info.model + '.webp'
+    }
     card.dataset.model = info.model
     const episode = memoEpisode(info)
     card.title = labelFor(episode, 'title') || info.title

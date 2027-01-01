@@ -50,6 +50,8 @@ function convert(name) {
         opacity: s.color.a * a.color.a,
         add: s.data.blendMode === 1,
       }
+      // Light and shade over a whole lobby.
+      if (memory && s.data.blendMode > 1) layer.blend = s.data.blendMode === 2 ? 'multiply' : 'screen'
       const key = JSON.stringify(layer)
       if (!seen.has(key)) {
         seen.set(key, layers.length)

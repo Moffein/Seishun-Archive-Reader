@@ -216,6 +216,7 @@ def main(argv=None):
     mode.add_argument('--frulink-only', action='store_true', help='Add the FruLink message board of Act 2 to an existing library')
     mode.add_argument('--videos-only', action='store_true', help='Add the videos in all languages to an existing library')
     mode.add_argument('--live2d-only', action='store_true', help='Import the animated scenes and rebuild, keeping the existing library')
+    mode.add_argument('--stills-only', action='store_true', help='Draw the still pictures of the animated scenes again, keeping the existing library')
     mode.add_argument('--scripts-only', action='store_true', help='Compile the story scripts of an existing library again')
     keys = parser.add_mutually_exclusive_group()
     keys.add_argument('--prompt-table-key', action='store_true', help='Replace the saved ExcelDB key on an encrypted import')
@@ -223,11 +224,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if platform.system() not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
         raise RuntimeError('This installer currently supports Windows x64 and Linux x64.')
-    from importer import locate_resource, import_assets, import_live2d, import_scripts
+    from importer import locate_resource, import_assets, import_live2d, import_scripts, import_stills
     if args.live2d_only and not (ROOT/'Assets/library.json').is_file():
         raise ValueError('--live2d-only requires an existing imported story library. Run the normal installer first.')
     if args.scripts_only and not (ROOT/'Assets/library.json').is_file():
         raise ValueError('--scripts-only requires an existing imported story library. Run the normal installer first.')
+    if args.stills_only and not (ROOT/'Assets/library.json').is_file():
+        raise ValueError('--stills-only requires an existing imported story library. Run the normal installer first.')
     source = None
     if args.fonts_only and not (ROOT/'Assets/library.json').is_file():
         raise ValueError('--fonts-only requires an existing imported story library. Run the normal installer first.')
@@ -260,7 +263,7 @@ def main(argv=None):
     install_python_packages(uv, python)
     install_audio_decoder()
     run([python, ROOT/'import/audio_clips.py'])
-    if source and not (args.fonts_only or args.interactions_only):
+    if source and not (args.fonts_only or args.interactions_only or args.stills_only):
         # Validate before publishing or modifying any existing library.
         if args.prompt_table_key:
             os.environ.pop('BA_TABLE_KEY', None)
@@ -315,10 +318,14 @@ def main(argv=None):
             run([python, ROOT/'import'/script], cwd=ROOT, env=dict(os.environ, BA_RESOURCE_ROOT=str(source)))
         elif args.scripts_only:
             import_scripts(ROOT, source, python, dotnet, args.table_key)
+        elif args.stills_only:
+            import_stills(ROOT, source, python, node, dotnet)
         elif args.live2d_only:
             import_live2d(ROOT, source, python, node, dotnet, args.table_key)
         else:
             import_assets(ROOT, source, python, node, dotnet, args.table_key)
+    if (ROOT/'Assets/lobbies/index.json').is_file():
+        run([python, ROOT/'import/previews.py'], cwd=ROOT)
     print('Setup complete. Start with '+('run.bat' if WINDOWS else './run.sh'), flush=True)
 
 

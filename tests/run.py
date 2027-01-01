@@ -30,7 +30,7 @@ GROUPS = {
         'excel_replacement.py', 'fan_archives.py', 'fan_baseline_test.py', 'fan_compiling.py', 'fan_files.py',
         'fan_imports.py', 'fan_matching.py', 'fan_references.py', 'frulink.py', 'import_diagnostics.py',
         'item_matching.py', 'label_matching.py', 'menu_music.py', 'momotalk_matching.py', 'msba_import.py', 'name_matching.py',
-        'profile_matching.py', 'scenario_matching.py', 'test_flatbuffer.py', 'test_setup.py',
+        'previews.py', 'profile_matching.py', 'scenario_matching.py', 'test_flatbuffer.py', 'test_setup.py',
         'translation_source.py', 'translation_startup.py', 'ui_keys_matching.py', 'videos.py',
         'blinking.cjs', 'events.cjs', 'fan-fonts.cjs', 'fan-translations.cjs', 'memo-motion.cjs', 'menu-music.cjs',
         'memo-translations.cjs', 'scene-videos.cjs', 'settings.cjs', 'story-index.cjs', 'web-scripts.cjs'),

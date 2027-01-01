@@ -5,7 +5,7 @@ using System.Text.Json;
 // texture coordinates stay in the game's original coordinate system.
 sealed class Portrait(string folder, bool still = false)
 {
-    record Layer(string Page, float[] Xy, float[] Uv, int[] Triangles, float Opacity, bool Add);
+    record Layer(string Page, float[] Xy, float[] Uv, int[] Triangles, float Opacity, bool Add, string? Blend = null);
     record Model(Dictionary<string, int[]> Poses, Layer[] Layers);
     record Sheet(byte[] Pixels, int Width, int Height);
     const string Lib = "libwebp";
@@ -97,12 +97,14 @@ sealed class Portrait(string folder, bool still = false)
                 for (int x = 0; x < rig.Layers[i].Xy.Length; x += 2) reach = Math.Max(reach, Math.Abs(rig.Layers[i].Xy[x]));
         int width = still ? 1536 : 2 * (int)MathF.Round(Math.Min(reach, 2200) * scale);
         var pixels = new byte[width * height * 4];
+        var light = still ? new float[pixels.Length] : null;
         if (still)
         {
             var bg = Path.Join(folder, model.Replace("_home", "_bg") + ".json");
             if (model.EndsWith("_home") && File.Exists(bg)) Draw(JsonSerializer.Deserialize<Model>(File.ReadAllText(bg), options)!);
         }
         Draw(rig);
+        if (light != null) Develop(light, pixels);
         void Draw(Model data)
         {
             foreach (int i in data.Poses[expression])
@@ -111,7 +113,7 @@ sealed class Portrait(string folder, bool still = false)
                 var sheet = Texture(layer.Page);
                 cancel.ThrowIfCancellationRequested();
                 for (int t = 0; t < layer.Triangles.Length; t += 3)
-                    Triangle(pixels, width, height, scale, sheet, layer, layer.Triangles[t] * 2, layer.Triangles[t + 1] * 2, layer.Triangles[t + 2] * 2);
+                    Triangle(pixels, light, width, height, scale, sheet, layer, layer.Triangles[t] * 2, layer.Triangles[t + 1] * 2, layer.Triangles[t + 2] * 2);
             }
         }
         cancel.ThrowIfCancellationRequested();
@@ -138,7 +140,7 @@ sealed class Portrait(string folder, bool still = false)
 
     // Sample in premultiplied alpha so transparent atlas padding cannot leave
     // dark or colored fringes on the character's outline.
-    static void Sample(Sheet src, float x, float y, Span<float> rgba)
+    static void Sample(Sheet src, float x, float y, float[] levels, Span<float> rgba)
     {
         x = Math.Clamp(x - .5f, 0, src.Width - 1);
         y = Math.Clamp(y - .5f, 0, src.Height - 1);
@@ -146,18 +148,54 @@ sealed class Portrait(string folder, bool still = false)
         int x1 = Math.Min(x0 + 1, src.Width - 1), y1 = Math.Min(y0 + 1, src.Height - 1);
         float dx = x - x0, dy = y - y0;
         rgba.Clear();
-        Accumulate(src.Pixels, (x0 + y0 * src.Width) * 4, (1 - dx) * (1 - dy), rgba);
-        Accumulate(src.Pixels, (x1 + y0 * src.Width) * 4, dx * (1 - dy), rgba);
-        Accumulate(src.Pixels, (x0 + y1 * src.Width) * 4, (1 - dx) * dy, rgba);
-        Accumulate(src.Pixels, (x1 + y1 * src.Width) * 4, dx * dy, rgba);
+        Accumulate(src.Pixels, (x0 + y0 * src.Width) * 4, (1 - dx) * (1 - dy), levels, rgba);
+        Accumulate(src.Pixels, (x1 + y0 * src.Width) * 4, dx * (1 - dy), levels, rgba);
+        Accumulate(src.Pixels, (x0 + y1 * src.Width) * 4, (1 - dx) * dy, levels, rgba);
+        Accumulate(src.Pixels, (x1 + y1 * src.Width) * 4, dx * dy, levels, rgba);
     }
-    static void Accumulate(byte[] pixels, int p, float weight, Span<float> rgba)
+    static void Accumulate(byte[] pixels, int p, float weight, float[] levels, Span<float> rgba)
     {
         float alpha = pixels[p + 3] * weight / 255;
-        rgba[0] += pixels[p] * alpha;
-        rgba[1] += pixels[p + 1] * alpha;
-        rgba[2] += pixels[p + 2] * alpha;
+        rgba[0] += levels[pixels[p]] * alpha;
+        rgba[1] += levels[pixels[p + 1]] * alpha;
+        rgba[2] += levels[pixels[p + 2]] * alpha;
         rgba[3] += alpha;
+    }
+
+    // The game mixes the layers of a lobby in linear light. Mixing the plain values instead makes every glow
+    // far too strong. The characters in stories keep the plain values.
+    static readonly float[] Plain = [.. Enumerable.Range(0, 256).Select(v => (float)v)];
+    static readonly float[] Linear = [.. Plain.Select(v => v / 255).Select(v => v <= .04045f ? v / 12.92f : MathF.Pow((v + .055f) / 1.055f, 2.4f))];
+
+    // Premultiplied, from 0 to 1. Added light may go past that.
+    static void Mix(Span<float> to, Span<float> rgba, Layer l)
+    {
+        float alpha = rgba[3] * l.Opacity;
+        for (int k = 0; k < 3; k++)
+        {
+            float color = rgba[k] * l.Opacity;
+            to[k] = l.Blend switch
+            {
+                "multiply" => to[k] * (1 - alpha + color),
+                "screen" => to[k] + color * (1 - Math.Min(to[k], 1)),
+                _ => l.Add ? to[k] + color : to[k] * (1 - alpha) + color
+            };
+        }
+        if (l.Blend != "multiply") to[3] += alpha * (1 - to[3]);
+    }
+    static void Develop(float[] light, byte[] pixels)
+    {
+        for (int p = 0; p < pixels.Length; p += 4)
+        {
+            float alpha = light[p + 3];
+            if (alpha <= 0) continue;
+            for (int k = 0; k < 3; k++)
+            {
+                float v = Math.Min(light[p + k] / alpha, 1);
+                pixels[p + k] = (byte)(255 * (v <= .0031308f ? v * 12.92f : 1.055f * MathF.Pow(v, 1 / 2.4f) - .055f) + .5f);
+            }
+            pixels[p + 3] = (byte)(255 * alpha + .5f);
+        }
     }
 
     // Each shared mesh edge belongs to one triangle. This avoids drawing
@@ -165,7 +203,7 @@ sealed class Portrait(string folder, bool still = false)
     static bool Covers(float edge, float dx, float dy) =>
         edge > 0 || (edge == 0 && (dy < 0 || (dy == 0 && dx > 0)));
 
-    static void Triangle(byte[] dst, int width, int height, float scale, Sheet src, Layer l, int a, int b, int c)
+    static void Triangle(byte[] dst, float[]? light, int width, int height, float scale, Sheet src, Layer l, int a, int b, int c)
     {
         float X(int i) => width / 2 + l.Xy[i] * scale;
         float Y(int i) => height - l.Xy[i + 1] * scale;
@@ -191,10 +229,15 @@ sealed class Portrait(string folder, bool still = false)
                 if (!Covers(e0, x2 - x1, y2 - y1) || !Covers(e1, x0 - x2, y0 - y2) || !Covers(e2, x1 - x0, y1 - y0)) continue;
                 float u = e0 / det, v = e1 / det, w = e2 / det;
                 Sample(src, l.Uv[a] * u + l.Uv[b] * v + l.Uv[c] * w,
-                    l.Uv[a + 1] * u + l.Uv[b + 1] * v + l.Uv[c + 1] * w, rgba);
+                    l.Uv[a + 1] * u + l.Uv[b + 1] * v + l.Uv[c + 1] * w, light == null ? Plain : Linear, rgba);
                 int to = (x + y * width) * 4;
                 float alpha = rgba[3] * l.Opacity;
                 if (alpha <= 0) continue;
+                if (light != null)
+                {
+                    Mix(light.AsSpan(to, 4), rgba, l);
+                    continue;
+                }
                 float old = dst[to + 3] * (1 - alpha) / 255, total = alpha + old;
                 for (int k = 0; k < 3; k++)
                 {
