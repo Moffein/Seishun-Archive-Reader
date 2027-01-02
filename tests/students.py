@@ -78,8 +78,9 @@ class Students(unittest.TestCase):
         load = lambda path: SimpleNamespace(objects=self.assets[path.name.split('-')[2]])
         for name, value in (('out', self.out), ('root', root), ('database', lambda: self.db), ('load_bundle', load)):
             self.enterContext(patch.object(students, name, value))
-        # The lines have tests of their own, student_lines.py.
+        # The lines and the Voice Recap have tests of their own, student_lines.py and student_voices.py.
         self.lines = self.enterContext(patch.object(students.student_lines, 'lobby_lines', return_value=True))
+        self.enterContext(patch.object(students.student_voices, 'voice_recap', return_value=True))
 
     def add(self, table, *rows):
         self.db.executemany(f'INSERT INTO {table}DBSchema VALUES (?)', ((row,) for row in rows))

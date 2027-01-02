@@ -47,6 +47,15 @@ function createLineDeck(random = Math.random) {
   }
 }
 
+// Resolves with whether the recording was heard to its end. Stays open if it is paused.
+function playThrough(clip) {
+  const played = new Promise(done => {
+    clip.onended = () => done(true)
+    clip.onerror = () => done(false)
+  })
+  return Promise.race([played, clip.play().then(() => played, () => false)])
+}
+
 // Says a line in `area`. `act` shows the expression and motion of each part.
 function lobbySpeaker(area, act) {
   const FADE = 200, REST = 650 // Milliseconds, measured from a recording. The bubble stays for a moment after the voice.
@@ -66,16 +75,12 @@ function lobbySpeaker(area, act) {
     bubble.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE })
   }
 
-  // Resolves with whether the recording was heard to its end. Without voices it plays muted, which keeps the pace.
+  // Without voices the recording plays muted, which keeps the pace.
   function speak(file) {
     clip = new Audio('/' + file)
     clip.volume = prefs.voice
     clip.muted = prefs.language === 'off'
-    const played = new Promise(done => {
-      clip.onended = () => done(true)
-      clip.onerror = () => done(false)
-    })
-    return Promise.race([played, clip.play().then(() => played, () => false)])
+    return playThrough(clip)
   }
 
   function stop() {

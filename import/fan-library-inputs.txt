@@ -12,6 +12,7 @@ Assets/scenes/valentines.json
 Assets/scenes/items.json
 Assets/scenes/students.json
 Assets/scenes/student-lines.json
+Assets/scenes/student-voices.json
 .import/Localize.bin
 .import/LocalizeEtc.bin
 .import/LocalizeCharProfile.bin

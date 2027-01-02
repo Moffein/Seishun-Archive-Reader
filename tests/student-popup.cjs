@@ -51,6 +51,30 @@ async function checkStudentInfo() {
       await close()
       assert.equal(await bubble.count(), 0)
 
+      // The recap stands beside the profile, and no two voices speak at once.
+      await open(found.item)
+      await page.locator('.student-tabs button').nth(1).click()
+      assert.equal(await page.locator('.student-weapon').count(), 0)
+      const lines = page.locator('.recap-line'), playing = page.locator('.recap-line.playing')
+      assert.ok(await lines.first().locator('p').textContent())
+      const first = await lines.allTextContents()
+      await page.locator('.recap-tabs button').last().click()
+      assert.notDeepEqual(await lines.allTextContents(), first)
+      // Recordings that never end.
+      await page.evaluate(() => { window.Audio = class { play() { return Promise.resolve() } pause() {} } })
+      for (const index of [0, 1]) {
+        await lines.nth(index).locator('button').click()
+        assert.equal(await playing.count(), 1)
+        assert.match(await lines.nth(index).getAttribute('class'), /playing/)
+      }
+      await page.locator('.student-touch').click()
+      assert.deepEqual([await playing.count(), await bubble.count()], [0, 1])
+      await lines.first().locator('button').click()
+      await page.waitForFunction(() => !document.querySelector('.student-bubble'))
+      await lines.first().locator('button').click()
+      assert.equal(await playing.count(), 0)
+      await close()
+
       // Both kinds of styles are chosen from the same list.
       for (const id of [found.look, found.style]) {
         await open(id)
@@ -79,7 +103,7 @@ async function checkStudentInfo() {
       assert.deepEqual(errors, [])
       await page.close()
     }
-    console.log('Student Info: items, lines, styles, looks and changed profiles passed, with and without idle animations.')
+    console.log('Student Info: items, lines, recap, styles, looks and changed profiles passed, with and without idle animations.')
   } finally {
     await browser.close()
   }

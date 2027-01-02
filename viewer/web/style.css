@@ -2527,7 +2527,151 @@ dialog::backdrop {
   filter: drop-shadow(0 0 1px #6a4d00);
   transform: rotate(40deg);
 }
+.student-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.student-tabs {
+  display: flex;
+  flex: none;
+  padding: 0 24px;
+  border-bottom: 2px solid #ccdbe6;
+  background: #f6f9fb;
+}
+.student-tabs button {
+  margin-bottom: -2px;
+  padding: 12px 16px 10px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #587684;
+  font-size: 15px;
+}
+.student-tabs [aria-pressed='true'] {
+  border-color: #f08d9f;
+  color: inherit;
+}
+.student-tabs button:active,
+.recap-tabs button:active {
+  transform: none;
+}
+.recap-tabs {
+  position: sticky;
+  top: -20px; /* At the very top, over the padding of the page. */
+  z-index: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 9px;
+  background: #b9ebf7;
+  box-shadow: 0 3px 8px #12375b24;
+}
+.student-outfits + .recap-tabs {
+  margin-top: 14px;
+}
+.student-copy > .student-outfits:first-child {
+  margin-top: 0;
+}
+.recap-tabs button {
+  padding: 9px 6px;
+  border-radius: 9px;
+  background: none;
+  box-shadow: none;
+  color: #23506b;
+  font-size: 15px;
+}
+.recap-tabs [aria-pressed='true'] {
+  background: white;
+  color: inherit;
+}
+.recap-lines {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recap-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 11px;
+  border-left: 4px solid #37d3ea;
+  border-radius: 3px;
+  background: white;
+}
+.recap-line.playing {
+  background: #e4f7fc;
+}
+.recap-line > div {
+  flex: 1;
+  min-width: 0;
+}
+.recap-line strong {
+  font-size: 15px;
+}
+.recap-line p {
+  margin-top: 2px;
+  color: #4a5c6d;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.recap-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  color: #1593b0;
+}
+.recap-play:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.recap-play svg {
+  width: 23px;
+}
+.recap-bars {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  visibility: hidden;
+}
+.playing > .recap-bars {
+  visibility: visible;
+}
+.recap-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #4aa9e8;
+  animation: recap-bar 0.9s ease-in-out infinite alternate;
+}
+.recap-bars i:nth-child(2) {
+  animation-delay: -0.35s;
+}
+.recap-bars i:nth-child(3) {
+  animation-delay: -0.7s;
+}
+.recap-bars i:nth-child(4) {
+  animation-delay: -0.15s;
+}
+@keyframes recap-bar {
+  from {
+    transform: scaleY(0.3);
+  }
+}
 .student-copy {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 20px 24px 26px;
@@ -2634,6 +2778,16 @@ dialog::backdrop {
   }
   .student-copy {
     padding: 14px 14px 20px;
+  }
+  .recap-tabs {
+    top: -14px;
+  }
+  .student-tabs {
+    padding: 0 8px;
+  }
+  .student-tabs button {
+    padding: 9px 12px 7px;
+    font-size: 14px;
   }
   .student-styles {
     left: 7px;

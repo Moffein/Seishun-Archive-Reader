@@ -178,7 +178,9 @@ function openStudentInfo(catalog, opened) {
   const copy = element('div', '', 'student-copy')
   copy.tabIndex = 0
   const page = element('div', '', 'student-page')
-  page.append(stage, copy)
+  const side = element('div', '', 'student-side')
+  side.append(copy)
+  page.append(stage, side)
   popup.append(bar, page)
   document.body.append(popup)
   popup.showModal()
@@ -197,6 +199,8 @@ function openStudentInfo(catalog, opened) {
     if (motion && prefs.motion && motions.has(motion)) motions.play(body, motion)
   })
   let talking = false, lobbyLines = {}
+  let recap, recapOpen = false, recapTab, markLine = () => {}
+  const recorder = recapPlayer(line => markLine(line))
 
   let shown = { id: opened, face: NEUTRAL_FACE }
   let later = null // Whether the profile after the story was chosen. Until then, that depends on the story.
@@ -231,6 +235,7 @@ function openStudentInfo(catalog, opened) {
   // A line cannot be interrupted, other than by another outfit or style.
   async function talk() {
     if (talking) return
+    recorder.stop()
     talking = true
     const { id, face } = shown
     const line = nextLine(studentStyles(catalog, id)[0]?.id ?? id, spokenLines(), dayOf(new Date()),
@@ -239,6 +244,14 @@ function openStudentInfo(catalog, opened) {
       talking = false
       sprite.show(students[id].rig, face)
     }
+  }
+
+  // The voices of the recap and of the lobby never speak at once.
+  function quiet() {
+    recorder.stop()
+    speaker.stop()
+    talking = false
+    sprite.show(students[shown.id].rig, shown.face)
   }
 
   function drawStyleList() {
@@ -262,6 +275,57 @@ function openStudentInfo(catalog, opened) {
       drawStyles(students[shown.id].rig, cuts).catch(error => console.warn('No pictures of the styles', error))
   }
 
+  function drawOutfits() {
+    const outfits = studentOutfits(catalog, shown.id)
+    const own = studentStyles(catalog, shown.id)[0]?.id ?? shown.id
+    if (outfits.length > 1)
+      choices(copy, 'student-outfits', outfits.map(other => ({
+        content: [nameOf(other)], selected: other === own, choose: () => show({ id: other, face: NEUTRAL_FACE }),
+      })))
+  }
+
+  // Older libraries have no recap, and then there are no tabs.
+  function drawSide() {
+    recorder.stop()
+    side.querySelector('.student-tabs')?.remove()
+    if (recap) {
+      choices(side, 'student-tabs', ['Basic Info', 'Voice Recap'].map((name, i) => ({
+        content: [recapHeading(recap, name)], selected: recapOpen === !!i,
+        choose: () => {
+          if (recapOpen === !!i) return
+          recapOpen = !!i
+          copy.scrollTop = 0
+          drawSide()
+        },
+      })))
+      side.prepend(side.lastElementChild)
+    }
+    if (recap && recapOpen) drawRecapTab()
+    else drawCopy()
+  }
+
+  function drawRecapTab() {
+    const tabs = recap.students[shown.id] ?? {}
+    copy.replaceChildren()
+    drawOutfits()
+    const names = Object.keys(tabs)
+    const open = names.includes(recapTab) ? recapTab : names[0]
+    if (!open) return
+    choices(copy, 'recap-tabs', names.map(name => ({
+      content: [recapHeading(recap, name)], selected: name === open,
+      choose: () => {
+        recorder.stop()
+        recapTab = name
+        copy.scrollTop = 0
+        drawRecapTab()
+      },
+    })))
+    markLine = drawRecap(copy, recap, tabs[open], line => {
+      if (talking) quiet()
+      recorder.play(line)
+    })
+  }
+
   function drawCopy() {
     const { id } = shown
     const { school, change, weapon, item } = students[id]
@@ -280,12 +344,7 @@ function openStudentInfo(catalog, opened) {
     heading.append(element('h2', nameOf(id)), element('p', shownText('FullName')))
     copy.append(heading)
 
-    const outfits = studentOutfits(catalog, id)
-    const own = studentStyles(catalog, id)[0]?.id ?? id
-    if (outfits.length > 1)
-      choices(copy, 'student-outfits', outfits.map(other => ({
-        content: [nameOf(other)], selected: other === own, choose: () => show({ id: other, face: NEUTRAL_FACE }),
-      })))
+    drawOutfits()
 
     const intro = section() // The popup is named after it.
     if (change) {
@@ -338,7 +397,7 @@ function openStudentInfo(catalog, opened) {
     stage.style.backgroundImage = background ? `url("/covers/${background}")` : ''
     sprite.show(rig, next.face)
     drawStyleList()
-    drawCopy()
+    drawSide()
   }
   show(shown)
   copy.focus({ preventScroll: true })
@@ -346,11 +405,16 @@ function openStudentInfo(catalog, opened) {
     lobbyLines = lines
     touch.hidden = !spokenLines()
   })
+  loadVoiceRecap().then(voices => {
+    recap = voices
+    if (recap) drawSide()
+  })
 
   let outside = false
   popup.onpointerdown = e => { outside = e.target === popup }
   popup.onclick = e => { if (outside && e.target === popup) popup.close() }
   popup.onclose = () => {
+    recorder.stop()
     speaker.stop()
     sprite.stop()
     popup.remove()
