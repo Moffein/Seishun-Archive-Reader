@@ -33,7 +33,7 @@ GROUPS = {
         'previews.py', 'profile_matching.py', 'scene_layers.py', 'scenario_matching.py', 'student_lines.py', 'students.py', 'test_flatbuffer.py', 'test_setup.py',
         'translation_source.py', 'translation_startup.py', 'ui_keys_matching.py', 'videos.py',
         'blinking.cjs', 'events.cjs', 'fan-fonts.cjs', 'fan-translations.cjs', 'idle-clips.cjs', 'lobby-lines.cjs', 'memo-motion.cjs', 'menu-music.cjs',
-        'memo-translations.cjs', 'scene-videos.cjs', 'settings.cjs', 'story-index.cjs', 'student-info.cjs', 'web-scripts.cjs'),
+        'memo-translations.cjs', 'scene-videos.cjs', 'scene-sounds.cjs', 'settings.cjs', 'story-index.cjs', 'student-info.cjs', 'web-scripts.cjs'),
     'viewer': ('fan_cache_safety.py', 'hosting.py', 'portable_server.py'),
     'library': ('fan_caption_timing.py', 'fan_alignment.py'),
 }

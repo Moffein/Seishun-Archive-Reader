@@ -5,6 +5,7 @@ from pathlib import Path
 import lz4.block
 import UnityPy
 
+from audio_clips import DecodeError, decode
 from extract import root
 
 out = Path('Assets/live')
@@ -742,6 +743,54 @@ class Scene:
             return [balance('lift', 0.15, 0), [1/max(v, 1e-3) for v in balance('gamma', 0.8, 1)], balance('gain', 0.8, 1)]
         return None
 
+    def sound(self, source, event):
+        """Write a sound of the game. Its pitch is left out, because the game does not use it either."""
+        clips = event.get('AudioClips') or [event.get('Clip')]
+        files = []
+        for clip in filter(None, [self.game.deref(source, pointer) for pointer in clips]):
+            file = 'sfx_' + re.sub(r'[^a-z0-9]+', '_', self.game.tree(clip)['m_Name'].lower()) + '.wav'
+            if not (out/file).is_file():
+                (out/file).write_bytes(decode(clip))
+            files.append(file)
+        if not files or event['Volume'] <= 0:
+            return None
+        sound = {'files': files, 'volume': round(event['Volume'], 3)}
+        if pan := round(event.get('StereoPan', 0), 3):
+            sound['pan'] = pan
+        return sound
+
+    def sounds(self):
+        """What is heard besides the voices: the place itself, the opening, and the sounds of single animations."""
+        game, found = self.game, {'opening': [], 'clips': {}}
+        timeline = game.follow(self.director, 'm_PlayableAsset')
+        tracks = [game.deref(timeline, p) for p in game.tree(timeline)['m_Tracks']] if timeline else []
+        while tracks:
+            track = tracks.pop(0)
+            if not track or game.tree(track).get('m_Muted'):
+                continue
+            tracks += [game.deref(track, p) for p in game.tree(track).get('m_Children', [])]
+            for clip in game.tree(track).get('m_Clips', []):
+                asset = game.deref(track, clip['m_Asset'])
+                event = asset and asset.type.name == 'MonoBehaviour' and game.tree(asset).get('AudioData')
+                if event and (sound := self.sound(asset, event)):
+                    found['opening'].append({'at': round(clip['m_Start'], 3), **sound})
+        for player in [n.parts['SpineCharacter'] for n in self.nodes if 'SpineCharacter' in n.parts]:
+            place = game.follow(player, 'ambientEvent')
+            if place and 'ambient' not in found and (sound := self.sound(place, game.tree(place))):
+                found['ambient'] = sound
+            rig = game.tree(game.follow(game.follow(player, 'SkeletonAnimation'), 'm_GameObject'))['m_Name'].lower()
+            pools = game.tree(player)
+            for pointer in pools['spineClipPool'] + pools['idleClipPool'] + pools['idleBaseRandomClipPool']:
+                clip = game.deref(player, pointer)
+                for key in game.tree(clip)['SoundKeys'] if clip else []:
+                    event = game.deref(clip, key['Event'])
+                    if event and (sound := self.sound(event, game.tree(event)['AudioData'])):
+                        keys = found['clips'].setdefault(rig, {}).setdefault(game.tree(clip)['ClipName'], [])
+                        if (one := {'at': round(key['Time'], 3), **sound}) not in keys:
+                            keys.append(one)
+        found['opening'].sort(key=lambda sound: sound['at'])
+        return {kind: value for kind, value in found.items() if value}
+
     def resting(self, rig):
         """What the game plays beside a rig's resting loop: moving backgrounds, blinks and small movements."""
         players = [n.parts['SpineCharacter'] for n in self.nodes if 'SpineCharacter' in n.parts]
@@ -885,7 +934,7 @@ def scaled(curves, node, axis, unit):
 
 
 def export_bundle(path, index):
-    """Export every directed scene in one prefab bundle. Returns {closeup rig: file}."""
+    """Export every directed scene in one prefab bundle. Returns {closeup rig: what its listing needs}."""
     probe = UnityPy.load(str(path))
     if not any(o.type.name == 'PlayableDirector' for o in probe.objects):
         return {}
@@ -902,6 +951,9 @@ def export_bundle(path, index):
         try:
             scene = Scene(game, prefab, directors[0])
             data = scene.export()
+            sounds = scene.sounds() if data else None
+        except DecodeError:
+            raise
         except Exception as error:
             print('Skipping effects of', prefab.name, repr(error), flush=True)
             continue
@@ -914,7 +966,7 @@ def export_bundle(path, index):
         if not scene.clips and (out/file).is_file():
             continue  # Two prefabs share this rig. The one with an opening counts.
         (out/file).write_text(json.dumps(data, separators=(',', ':')))
-        done[closeup] = file
+        done[closeup] = {'effects': file, **({'sounds': sounds} if sounds else {})}
         if scene.unsupported:
             print(f'{prefab.name}: not reproduced yet: {", ".join(sorted(scene.unsupported))}', flush=True)
     return done
@@ -928,6 +980,8 @@ def main(only=None):
     for number, path in enumerate(paths, 1):
         try:
             scenes.update(export_bundle(path, index))
+        except DecodeError:
+            raise
         except Exception as error:
             print('Skipping', path.name, repr(error), flush=True)
         if number % 50 == 0:
@@ -938,14 +992,15 @@ def main(only=None):
         for entry in data.values():
             for layer in entry.get('layers', []):
                 if layer in scenes:
-                    entry['effects'] = scenes[layer]
-                    shown = json.loads((out/scenes[layer]).read_text())['rigs']
+                    entry.update(scenes[layer])
+                    shown = json.loads((out/entry['effects']).read_text())['rigs']
                     # A few lobbies keep the empty placeholder of a rig, without any artwork.
                     drawn = {name for name, rig in shown.items() if rig['queues']}
                     if missing := drawn - {*entry['layers'], *entry.get('intro', [])}:
                         print(f'{layer}: rigs that are not drawn: {", ".join(sorted(missing))}', flush=True)
         listing.write_text(json.dumps(data))
-    print(len(scenes), 'scenes have timeline effects')
+    print(len(scenes), 'scenes have timeline effects,', sum('sounds' in s for s in scenes.values()), 'have sounds,',
+          len(list(out.glob('sfx_*.wav'))), 'sound files')
 
 
 if __name__ == '__main__':

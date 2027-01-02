@@ -72,6 +72,7 @@ const within = (values, least, most) => values.forEach((v) => assert(v > least -
 {
   const s = scene([clip('First', [3, 4], { once: true, next: 'Next' }), clip('Next', [3, 4], { linked: true })], false)
   s.run(200)
+  within(s.starts('First'), 0, 0)
   assert.equal(s.starts('First').length, 1)
   within([s.starts('Next')[0] - s.starts('First')[0] - lengths.First], 3, 4)
   within(gaps(s.starts('Next'), lengths.Next), 3, 4)

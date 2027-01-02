@@ -20,7 +20,8 @@
     fx = null, // Timeline effects, when the scene has them.
     hands = null, // In the MemoLobbies tab: what the reader's touch does to the closeup.
     touched = false, // Whether the reader has a hand on her.
-    clock = 0 // Seconds along that timeline.
+    clock = 0, // Seconds along that timeline.
+    sounds = null // What is heard besides the voices.
   const AMBIENT = 30 // A time past the opening, with only the ambient effects left.
   // Some rigs paint their light lines in pure green, for which the game puts in a colour brighter than white. The
   // closer to green, the more of it: u_key holds how near counts and how soft the edge is.
@@ -104,6 +105,8 @@
     current = ''
     cancelAnimationFrame(frame)
     audio.pause()
+    sounds?.stop()
+    sounds = null
     assets?.dispose()
     assets = null
     rigs = []
@@ -175,7 +178,8 @@
   // Beside the resting loop the game plays clips that take turns: moving backgrounds, blinks and small movements. Their
   // settings come from the game, and how they are used was measured in recordings. The wait starts when the last turn
   // has ended. A random clip whose turn comes during a talk or another random movement misses it, and waits anew.
-  const pause = ({ wait: [least, most] }) => least + Math.random() * (most - least)
+  // A clip that plays once comes without its wait, as Hoshino's whale does.
+  const pause = ({ once, wait: [least, most] }) => (once ? 0 : least + Math.random() * (most - least))
   const moving = (turn) => turn.on && turn.random && turn.blocks
 
   function begin(rig, turn) {
@@ -248,6 +252,7 @@
     if (due && intro.length && !/^Talk_/.test(wanted)) {
       opening = 0
       clock = 0
+      sounds?.open()
       for (const rig of [...intro, ...rigs]) rig.begin()
     }
     due = false
@@ -316,9 +321,12 @@
     opening = -1
     clock = Math.max(clock, AMBIENT)
     audio.pause()
+    sounds?.skip()
     flash.style.opacity = 0
     canvas.style.background = ''
     for (const rig of rigs) {
+      // What has no opening of its own, such as the background, goes on.
+      if (rig.turns && !rig.opening) continue
       rig.state.clearTracks()
       rig.skeleton.setToSetupPose()
       rest(rig, false)
@@ -422,6 +430,7 @@
       renderer ||= fading(new spine.SceneRenderer(canvas, context))
     }
     const stamp = ticket
+    sounds = (scene.sounds && window.liveSounds?.start(scene.sounds)) || null
     const manager = (assets = unseen ? unseenFiles() : new spine.AssetManager(context))
     // Full paths, not a path prefix: the runtime's dispose() applies a prefix twice.
     const paths = scene.layers.map((layer) => '/live/' + layer)
@@ -437,6 +446,8 @@
       console.warn('Animated scene unavailable', name, error)
       canvas.hidden = true
       canvas.style.background = ''
+      sounds?.stop()
+      sounds = null
       return // The still image underneath stays visible.
     }
     if (stamp !== ticket) return
@@ -503,6 +514,7 @@
       hands = touch(figure(rigs.at(-1)))
     }
     play()
+    if (!intro.length && starting() && !/^Talk_/.test(wanted)) sounds?.open()
     let last = performance.now()
     const draw = (now) => {
       if (stamp !== ticket) return
@@ -517,6 +529,8 @@
       }
       const delta = frozen ? 0 : Math.min(Math.max(now - last, 0) / 1000, 0.1)
       last = now
+      sounds?.tick(delta, options().effects ?? 0, opening >= 0 ? [] : rigs.flatMap(({ state }, i) =>
+        state.tracks.filter(Boolean).map((entry) => [scene.layers[i], entry])))
       canvas.hidden = unseen || hidden()
       if (canvas.hidden) {
         flash.style.opacity = 0

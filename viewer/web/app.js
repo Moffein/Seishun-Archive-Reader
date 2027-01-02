@@ -1008,6 +1008,7 @@ const liveOptions = () => ({
   zoom,
   language: prefs.language,
   volume: Number(prefs.voice),
+  effects: Number(prefs.effects),
   unseen: !prefs.l2d,
   // A line with its own recording takes priority over the scene's voice.
   muted: !voice.paused,

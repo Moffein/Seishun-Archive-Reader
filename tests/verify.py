@@ -153,6 +153,11 @@ if (assets/'live/index.json').is_file():
         for clip in scene['voices'].values():
             for path in clip.values():
                 require('live',path)
+        sounds=scene.get('sounds',{})
+        singles=[sound for rig in sounds.get('clips',{}).values() for clip in rig.values() for sound in clip]
+        for sound in [*sounds.get('opening',[]),*singles,*([sounds['ambient']] if 'ambient' in sounds else [])]:
+            for path in sound['files']:
+                require('live',path)
 for model in actors:
     data=read('cast/'+model+'.json')
     assert 'default' in data['poses']
