@@ -1019,10 +1019,23 @@ function quizPrompt(text) {
 }
 function options(text) {
   if (!/^\s*\[n?s\d*\]/i.test(text) && quizPrompt(text) === undefined) return []
-  return [...text.matchAll(/\[[na]?s(\d*)\]\s*([\s\S]*?)(?=\[[na]?s\d*\]|$)/gi)].map((m) => ({
-    id: Number(m[1]),
-    text: m[2].trim(),
-  }))
+  const counts = new Map()
+  return [...text.matchAll(/\[[na]?s(\d*)\]\s*([\s\S]*?)(?=\[[na]?s\d*\]|$)/gi)].map(m => {
+    const id = Number(m[1])
+    const occurrence = counts.get(id) || 0
+    counts.set(id, occurrence + 1)
+    return { id, text: m[2].trim(), ...(occurrence ? { occurrence } : {}) }
+  })
+}
+
+// Several translated labels can take the same branch. The occurrence
+// distinguishes them for the log, but never selects a different branch.
+function findAnswer(choices, id, occurrence = 0, official) {
+  const matching = choices.filter(choice => choice.id === id)
+  const answer = matching[occurrence] ?? matching[0] ?? options(official).find(choice => choice.id === id)
+  // Preserve the occurrence across language switches even if a pack only
+  // has one label for this ID.
+  return answer && occurrence ? { ...answer, occurrence } : answer
 }
 // Adjacent objectives share one script and Back history. Checkpoints are
 // relative to each entry so it can also be launched directly from the list.
@@ -1058,14 +1071,16 @@ function syncField() {
 }
 function snapshot() {
   const part = activeField()
+  const answered = history.filter(x => x.answer && (!part || x.at >= part.start))
   save(current.id, {
     fieldGroups: current.fieldBanners ? current.groups.join(',') : undefined,
     at: state.at - (part?.start ?? 0),
     battleAt: battleAt >= 0 ? battleAt : undefined,
     battleSteps: battleSteps || undefined,
     done: !!read(current.id, null)?.done,
-    // The number is enough to follow the same branch. The text comes from the story.
-    answers: history.filter(x => x.answer && (!part || x.at >= part.start)).map(x => x.answer.id),
+    answers: answered.map(x => x.answer.id),
+    answerOccurrences: answered.some(x => x.answer.occurrence)
+      ? answered.map(x => x.answer.occurrence || 0) : undefined,
     origin: storyOrigin,
   })
   save('last', current.id)
@@ -1201,10 +1216,12 @@ async function openStory(ep, resume = false) {
     const choices = options(steps[state.at].text)
     const choosing = choices.length > 0
     // Saves of earlier versions also hold the text.
+    const occurrence = saved.answerOccurrences?.[choice]
     let previous = choosing ? saved.answers?.[choice++] : undefined
     previous = previous?.id ?? previous
     if (choosing && previous == null) break
-    const answer = choosing ? choices.find((option) => option.id === previous) ?? { id: previous } : undefined
+    const answer = choosing ? findAnswer(choices, previous, occurrence, steps[state.at].officialChoices)
+      ?? { id: previous } : undefined
     const from = state.at
     advance(answer, true)
     if (state.at < from) retries--
@@ -1704,7 +1721,9 @@ async function refreshStoryText(libraryReady = true) {
   }
   for (const view of history) {
     if (!view.answer) continue
-    const choice = options(display(steps[view.at].text)).find(c => c.id === view.answer.id)
+    const step = steps[view.at]
+    const choice = findAnswer(options(display(step.text)), view.answer.id, view.answer.occurrence,
+      step.officialChoices && display(step.officialChoices))
     if (choice) view.answer = choice
   }
   const step = steps[state.at]

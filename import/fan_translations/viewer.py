@@ -15,6 +15,7 @@ class CompiledOverlay(NamedTuple):
     rejected: dict  # Scenario group -> raw lines
     rejected_messages: list
     rejected_labels: dict
+    adapted_choices: dict | None = None
 
 
 def dotnet():
@@ -38,7 +39,7 @@ def compile_overlay(request, folder):
         raise ValueError('The viewer returned an invalid translation')
     # Diagnostics belong in the report. The browser never needs them.
     compiled = CompiledOverlay(result, result.pop('rejected', {}), result.pop('rejectedMessages', []),
-                               result.pop('rejectedLabels', {}))
+                               result.pop('rejectedLabels', {}), result.pop('adaptedChoices', {}))
     if (not has_lines(result.get('scenes')) or not has_lines(result.get('chats', {}))
             or not all(isinstance(result.get(field, {}), dict) for field in ('entries', 'labels'))):
         raise ValueError('The viewer returned an invalid translation')

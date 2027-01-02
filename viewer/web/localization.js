@@ -199,7 +199,9 @@ function createLocalization(load, selected, pack = () => '') {
       const replacement = overrides?.[position]
       if (replacement?.name) row.name = replacement.name
       if (replacement?.club) row.club = replacement.club
-      if (replacement?.text && compatibleChoices(row.text, replacement.text, true)) {
+      if (replacement?.text && compatibleChoices(row.text, replacement.text, true, replacement.adaptedChoices)) {
+        // An older save can point at a choice omitted by this pack.
+        if (replacement.adaptedChoices) row.officialChoices = row.text
         row.text = replacement.text
         if (replacement.timed) row.timed = replacement.timed
       }
@@ -213,13 +215,18 @@ function createLocalization(load, selected, pack = () => '') {
 
 // Fan packs can reorder distinct numbered branches. Preserve the supplied
 // order for display and the marker IDs for playback and saved answers.
-function compatibleChoices(original, translated, allowReorder = false) {
+function compatibleChoices(original, translated, allowReorder = false, adapted = false) {
   if (typeof translated !== 'string') return false
   const markers = text => text?.toLowerCase().match(/\[[na]?s\d*\]/g) || []
   const expected = markers(original)
   const actual = markers(translated)
   if (expected.join('') === actual.join('')) return true
-  if (!allowReorder || expected.length !== actual.length) return false
+  if (!allowReorder) return false
+  if (expected.length !== actual.length) {
+    // Only compiler-adapted prompts may omit or reuse installed branches.
+    return adapted === true && /^\s*\[n?s\d*\]/i.test(original) && /^\s*\[n?s\d*\]/i.test(translated) &&
+      expected.every(marker => !marker.startsWith('[as')) && actual.every(marker => expected.includes(marker))
+  }
   const ids = expected.map(marker => marker.match(/^\[[na]?s([1-9]\d*)\]$/)?.[1])
   return !ids.includes(undefined) && new Set(ids).size === ids.length &&
     expected.sort().join('') === actual.sort().join('')
@@ -228,7 +235,7 @@ function compatibleChoices(original, translated, allowReorder = false) {
 // An overlay supplies only translated fields. A refreshed row has already
 // been resolved against English, so clear any fields left by the last locale.
 function applyText(target, source, { partial = false } = {}) {
-  for (const key of ['text', 'name', 'club', 'timed']) {
+  for (const key of ['text', 'name', 'club', 'timed', 'officialChoices']) {
     if (partial && !source[key]) continue
     if (Object.hasOwn(source, key)) target[key] = source[key]
     else delete target[key]

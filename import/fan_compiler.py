@@ -103,6 +103,8 @@ def add_results(report, compiled, items, students):
     report['rejectedMessages'] = compiled.rejected_messages
     report['compiledMessages'] = sum(len(chat['lines']) for chat in overlay.get('chats', {}).values())
     report['rejected'] = compiled.rejected
+    if compiled.adapted_choices:
+        report['adaptedChoices'] = compiled.adapted_choices
     report['compiledText'] = sum(bool(line.get('text')) for scene in overlay['scenes'].values()
                                  for line in scene['lines'].values())
     report['valentineItems'] = len(items)

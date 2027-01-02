@@ -41,11 +41,32 @@ sealed partial class LibraryCompiler
             && expected.Order().SequenceEqual(actual.Order());
     }
 
-    static bool CompatibleFanText(string original, string text, string raw, string? japanese = null)
+    // Only ordinary player prompts can borrow an existing branch. Never
+    // manufacture choices on narration, answer loops or quiz questions.
+    static string? AdaptChoices(string original, string text)
+    {
+        if (!Regex.IsMatch(original, @"^\[n?s\d*\]", RegexOptions.IgnoreCase)
+            || text.Length == 0 || ScriptCommand.IsMatch(text)) return null;
+        var expected = Markers(original).ToArray();
+        var actual = Markers(text).ToArray();
+        if (actual.Length == expected.Length || expected.Concat(actual).Any(m => m.StartsWith("[as")))
+            return null;
+        if (actual.Length == 0) return expected[0] + text;
+        if (ChoiceMarker.Match(text).Index != 0) return null;
+
+        // [s] and [ns] carry the same numeric destination. Emit the installed
+        // marker for each recognized ID, otherwise the first in display order.
+        static string Id(string marker) => Regex.Match(marker, "[0-9]+").Value;
+        var byId = expected.GroupBy(Id).ToDictionary(g => g.Key, g => g.First());
+        return ChoiceMarker.Replace(text, m => byId.GetValueOrDefault(Id(m.Value), expected[0]));
+    }
+
+    static bool CompatibleFanText(string original, string text, string raw, string? japanese = null,
+        bool adapted = false)
     {
         if (text.Length == 0 || ScriptCommand.IsMatch(CaptionHeader.Replace(original, ""))
             || ScriptCommand.IsMatch(CaptionHeader.Replace(text, ""))) return false;
-        if (!CompatibleChoices(original, text)) return false;
+        if (!adapted && !CompatibleChoices(original, text)) return false;
         const string choice = @"^\s*\[n?s\d*\]";
         if (Regex.IsMatch(text, choice, RegexOptions.IgnoreCase)
             != Regex.IsMatch(original, choice, RegexOptions.IgnoreCase)) return false;
@@ -249,6 +270,7 @@ sealed partial class LibraryCompiler
                 if (long.TryParse(Path.GetFileNameWithoutExtension(file), out var group)) groups.Add(group);
         var scriptTitles = new Dictionary<long, string>();
         var results = new Dictionary<long, FanScene>();
+        var adaptedChoices = new Dictionary<long, List<int>>();
         LoadResources();
         CompileScripts(fan: groups, nonDialogue: (id, line, original) =>
         {
@@ -268,6 +290,7 @@ sealed partial class LibraryCompiler
                 return;
             }
             var lines = new Dictionary<int, FanLine>();
+            var retries = steps.Select((step, at) => step.Retry > 0 ? at - step.Retry : -1).ToHashSet();
             foreach (var (index, source) in sources)
             {
                 var step = steps[index];
@@ -288,10 +311,18 @@ sealed partial class LibraryCompiler
                 // Translations based on Japanese can address the player on different lines than English.
                 var japanese = source.Read(1);
                 text = RepairChoicePrefix(step.Text!, text);
-                if (step.Type == "continued" || !CompatibleFanText(step.Text!, text, raw, japanese)) continue;
+                var adapted = step.Question || step.Timed != null || retries.Contains(index)
+                    ? null : AdaptChoices(step.Text, text);
+                text = adapted ?? text;
+                if (step.Type == "continued" || !CompatibleFanText(step.Text, text, raw, japanese, adapted != null)) continue;
+                if (adapted != null)
+                {
+                    if (!adaptedChoices.TryGetValue(id, out var rows)) adaptedChoices[id] = rows = [];
+                    rows.Add(source.Line);
+                }
                 var timed = source.Caption == null || step.Timed == null ? null : Timing(source.Caption, raw);
                 if (step.Type == "title") scriptTitles.TryAdd(id, TitleText(text));
-                lines[index] = new(text, timed, name, club);
+                lines[index] = new(text, timed, name, club, adapted != null ? true : null);
                 requests[id].Remove(source.Line);
             }
             if (requests.TryGetValue(id, out var pending) && pending.Count > 0)
@@ -304,6 +335,6 @@ sealed partial class LibraryCompiler
         var rejectedMessages = new List<string>();
         var chats = FanChats(pack, rejectedMessages);
         Write(output, new { chats, rejectedMessages, scenes = results, entries = FanLibrary(pack, scriptTitles),
-            labels = FanLabels(pack, rejectedLabels), rejectedLabels, rejected });
+            labels = FanLabels(pack, rejectedLabels), rejectedLabels, rejected, adaptedChoices });
     }
 }

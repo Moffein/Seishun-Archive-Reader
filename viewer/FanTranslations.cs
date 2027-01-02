@@ -1,5 +1,5 @@
 // JSON contracts shared by the offline compiler and viewer.
-sealed record FanLine(string? Text, Subtitle? Timed, string? Name = null, string? Club = null);
+sealed record FanLine(string? Text, Subtitle? Timed, string? Name = null, string? Club = null, bool? AdaptedChoices = null);
 sealed record FanEntry(string? Book, string? Chapter, string? Title, string? MomoStatus,
     string? VolumeDescription, string? ChapterDescription);
 sealed record FanItem(string? Name, string? Description);

@@ -22,6 +22,11 @@ class Diagnostics(unittest.TestCase):
         self.assertEqual(summary['unmatched'], dict(story=2, messages=1))
         self.assertEqual(summary['rejected'], dict(story=1, templates=1))
 
+    def test_adapted_choices(self):
+        summary = self.summary(adaptedChoices={'10': [1, 2], '11': [5]})
+        self.assertEqual(summary['remapped'], {'adaptedChoices': 3})
+        self.assertFalse(summary['rejected'])
+
     def test_changed_ids(self):
         summary = self.summary(movedProfiles={'1': '2'}, movedNames={'clubs': {'3': 4}},
                                movedLabels={'5': 6}, movedRows={'g': {'7': 8}},

@@ -44,7 +44,19 @@ def check():
         '10030060': {177: '[s]Meaningful[s]Answer'},
         '10049140': {110: '#wait'},
     })
-    assert data['rejected'] == {'10034070': [138], '10030060': [177], '10049140': [110]}
+    assert data['rejected'] == {'10034070': [138], '10049140': [110]}
+    assert texts('10030060') == ['[s]Meaningful[s]Answer']
+    assert data['adaptedChoices'] == {'10030060': [177]}
+
+    data = compile_fan({}, **{
+        '10034070': {26: 'Only response', 34: '[s6]Second', 138: '[s16]B[s99]Extra[s15]A',
+                     153: '[s99]Only', 165: '[as1]Quiz', 190: '#clearSt', 205: '[s23]'},
+        '901010400430': {30: 'Never collapse a quiz'},
+    })
+    assert data['adaptedChoices'] == {'10034070': [26, 34, 138, 153]}
+    assert data['rejected'] == {'10034070': [165, 190, 205], '901010400430': [30]}
+    assert texts('10034070') == ['[s3]Only response', '[s6]Second', '[s16]B[s15]Extra[s15]A', '[s17]Only']
+    assert all(line['adaptedChoices'] for line in data['scenes']['10034070']['lines'].values())
 
     # Two complete names can occupy fewer slots than the original glyphs.
     fragments = {54: 'I', 62: 'Ki', 113: 'Kura', 117: 'Mo', 121: 'E',

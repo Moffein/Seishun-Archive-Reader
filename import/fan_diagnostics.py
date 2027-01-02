@@ -32,7 +32,7 @@ def summarize(report):
                              itemFields=grouped('excludedItems')),
         'rejected': nonzero(story=grouped('rejected'), messages=count('rejectedMessages'),
                             templates=count('rejectedLabels')),
-        'remapped': nonzero(story=grouped('movedRows') + grouped('neighborRows'),
+        'remapped': nonzero(adaptedChoices=grouped('adaptedChoices'), story=grouped('movedRows') + grouped('neighborRows'),
                             messages=count('movedMessages'), profiles=count('movedProfiles'), lines=count('movedLines'),
                             names=grouped('movedNames'), labels=count('movedLabels'),
                             itemFields=grouped('movedItems')),
@@ -47,7 +47,7 @@ def display(slug, summary):
     sections = [('compiled', 'Compiled'), ('remapped', 'Remapped'),
                 ('unavailable', 'Absent from this extract'), ('unmatched', 'Unmatched'),
                 ('rejected', 'Rejected'), ('conversion', 'Source conversion')]
-    names = {'story': 'story lines', 'entries': 'library entries', 'items': 'item records', 'students': 'student texts', 'lines': 'lobby lines',
+    names = {'adaptedChoices': 'adapted choices', 'story': 'story lines', 'entries': 'library entries', 'items': 'item records', 'students': 'student texts', 'lines': 'lobby lines',
              'rows': 'source rows', 'templates': 'UI templates', 'profiles': 'profile fields',
              'menu': 'menu fields', 'itemFields': 'item fields', 'names': 'name or club fields', 'unreferenced': 'unreferenced rows',
              'rawOnly': 'archived only', 'unmappedMessages': 'unmapped messages'}

@@ -10,6 +10,16 @@ let pack = 'demo'
 const files = {
   'scenes/t1': [{ group: 1, text: 'Hi' }, { group: 2, reply: true, next: 4, text: 'Yes' }],
   'fan/demo/t1': { 0: { text: 'Hello' }, 1: { text: 'Okay', next: 999 } },
+  'scenes/12': [
+    { text: '[s15]A[s16]B' }, { text: '[s15]A[s16]B' }, { text: '[s15]A[s16]B' },
+    { text: 'Quiz[as1]A[as2]B' },
+  ],
+  'fan/demo/12': {
+    0: { adaptedChoices: true, text: '[s15]Merged' },
+    1: { adaptedChoices: true, text: '[s16]Second[s15]Extra[s15]First' },
+    2: { adaptedChoices: true, text: '[s99]Unknown' },
+    3: { adaptedChoices: true, text: '[as1]Incorrect' },
+  },
   'scenes/11': Array.from({ length: 3 }, () => ({ text: '[s15]A[s16]B' })),
   'fan/demo/11': {
     0: { text: '[s16]First[s15]Second' },
@@ -68,6 +78,20 @@ async function test() {
   assert.equal(reader.valentineItem({ item: 43, text }).description, 'Fan description')
   assert.deepEqual((await reader.scene(11)).map(row => row.text),
     ['[s16]First[s15]Second', '[s15]A[s16]B', '[s15]A[s16]B'])
+  assert.deepEqual((await reader.scene(12)).map(row => row.text), [
+    '[s15]Merged', '[s16]Second[s15]Extra[s15]First', '[s15]A[s16]B', 'Quiz[as1]A[as2]B',
+  ])
+  const app = fs.readFileSync('viewer/web/app.js', 'utf8')
+  const playback = vm.createContext({})
+  for (const name of ['quizPrompt', 'options', 'findAnswer']) {
+    const fn = app.match(new RegExp('^function ' + name + '\\([^]*?^\\}', 'm'))
+    vm.runInContext(fn[0], playback)
+  }
+  const [merged, expanded] = await reader.scene(12)
+  const labels = playback.options(expanded.text)
+  assert.deepEqual(Array.from(labels, c => c.id), [16, 15, 15])
+  assert.equal(playback.findAnswer(labels, 15, labels[2].occurrence).text, 'First')
+  assert.equal(playback.findAnswer(playback.options(merged.text), 16, 0, merged.officialChoices).text, 'B')
   const hobby = { ja: '昼寝', en: 'Naps' }
   assert.equal(reader.student('profiles', 7, 'Hobby', hobby), 'Fan hobby')
   assert.equal(reader.student('profiles', 8, 'Hobby', hobby), '昼寝')

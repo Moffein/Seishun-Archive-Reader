@@ -110,7 +110,20 @@ Include at least one translation table. For example, `Packs/example/ScenarioScri
 1000006-33 = "Hello. This is Rikuhachima from Problem Solver 68."
 ```
 
-Each UTF-8 scenario file uses the original group number. Count raw lines from one, including commands. Supply only display text. Keep required choice tags. You can reorder uniquely numbered choices. Move each tag with its answer because playback and saved answers follow the branch ID. You may leave out `[USERNAME]`, but not use it more often than the English or Japanese source does. The translator controls inline pauses. See [MomoTalk](#momotalk) for a pack containing only messages or profiles.
+Each UTF-8 scenario file uses the original group number. Count raw lines from one, including commands. Supply only display text. Keep choice tags where possible. You can reorder uniquely numbered choices. Move each tag with its answer because playback and saved answers follow the branch ID. You may leave out `[USERNAME]`, but not use it more often than the English or Japanese source does. The translator controls inline pauses. See [MomoTalk](#momotalk) for a pack containing only messages or profiles.
+
+### Choice counts in all pack formats
+
+For ordinary story choices, the reader keeps each translated answer with a
+recognized branch ID. If the number of choices differs, extra or unknown IDs
+use the first branch in the installed prompt’s display order. A plain line
+without markers becomes one button for that branch. The reader still waits
+for a selection. Several buttons may lead to the same reaction.
+
+The report lists affected group and raw line numbers under `adaptedChoices`.
+Equal-count ID mismatches, quizzes, retry loops and MomoTalk replies do not
+use this fallback. Missing translated choices in an older save retain their
+original branch and can use the official answer text in the log.
 
 ### Keeping native scenarios compatible with updates
 
