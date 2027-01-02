@@ -20,6 +20,8 @@ document.addEventListener('visibilitychange', refreshBirthdays)
 window.addEventListener('focus', refreshBirthdays)
 refreshBirthdays()
 
+const isIncoming = m => !m.reply && !!(m.text || m.image)
+
 function chatAttachment(file, sender) {
   return attachmentButton(image('images/' + file, 'attachment'), sender, 'attachment-button')
 }
@@ -41,9 +43,9 @@ function showChatProfile(ep) {
 }
 
 // Follow the same reply branch for the sidebar and the open conversation.
-function* chatBlocks(groups, answers) {
+function* chatBlocks(groups, answers, id = groups.keys().next().value) {
   const seen = new Set()
-  let id = groups.keys().next().value, i = 0
+  let i = 0
   while (id && !seen.has(id) && groups.has(id)) {
     seen.add(id)
     const block = groups.get(id)
@@ -56,6 +58,44 @@ function* chatBlocks(groups, answers) {
     yield { id, block, reply, i, show }
     id = show.at(-1).next
   }
+}
+
+// Saved replies are one list for the whole chat. Each episode knows its part of the list.
+// Every branch ends before the next episode, so another choice never changes a later one.
+function chatEpisodes(groups, answers) {
+  const episodes = []
+  for (const part of chatBlocks(groups, answers)) {
+    const first = part.block[0]
+    if (!episodes.length || first.episodeStart)
+      episodes.push({ id: first.group, from: part.show && part.reply ? part.i - 1 : part.i, count: 0, blocks: [] })
+    const episode = episodes.at(-1)
+    episode.blocks.push(part)
+    if (part.show && part.reply) episode.count++
+  }
+  return episodes
+}
+
+// A restarted episode has replies of its own until it is finished again.
+function restartedBlocks(groups, id, answers) {
+  const blocks = []
+  for (const part of chatBlocks(groups, answers, id)) {
+    if (blocks.length && part.block[0].episodeStart) break
+    blocks.push(part)
+  }
+  return blocks
+}
+
+// Restarted episodes by their first group, with the replies and messages since.
+function readRestarts(id, groups) {
+  return new Map(Object.entries(read('restart.' + id, null) ?? {})
+    .map(([group, { answers, sent }]) => [Number(group), { answers, sent: new Set(sent) }])
+    .filter(([group]) => groups.has(group)))
+}
+
+// An open choice in a restarted episode counts like one at the end of the chat.
+function chatStatus(groups, answers, sent, restarts) {
+  const summary = chatSummary(groups, answers, sent)
+  return restarts.size ? { ...summary, unread: summary.unread || 1, started: true } : summary
 }
 
 // Count only the current batch. A pending action keeps one badge until resolved.
@@ -102,8 +142,8 @@ async function loadChatPreview(line) {
     if (!line.isConnected || line.textContent) return
     const answers = read(id, [])
     const sent = new Set(read('sent.' + id, []))
-    const summary = chatSummary(Map.groupBy(messages, m => m.group), answers, sent)
-    setChatPreview(line, summary)
+    const groups = Map.groupBy(messages, m => m.group)
+    setChatPreview(line, chatStatus(groups, answers, sent, readRestarts(id, groups)))
   } catch (error) {
     console.warn('Could not load MomoTalk preview', id, error)
   }
@@ -126,7 +166,7 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
   $('messages').textContent = 'Loading conversation…'
   $('reply').replaceChildren()
   $('relationshipStories').replaceChildren()
-  $('showMessages').disabled = $('showStories').disabled = $('restartChat').disabled = true
+  $('showMessages').disabled = $('showStories').disabled = true
   let messages
   try {
     messages = isChat(ep) ? await loadScene(ep.id) : []
@@ -136,64 +176,143 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
   if (ticket !== request) return
   const groups = Map.groupBy(messages, (m) => m.group)
   const chat = $('messages')
-  let answers = read(ep.id, [])
-  // Group and position are stable across translations, including stacked bubbles.
-  const firstIncoming = messages.find(m => !m.reply && (m.text || m.image))
+  const answers = read(ep.id, [])
   const sentKey = 'sent.' + ep.id
   const sent = new Set(read(sentKey, []))
+  const restarts = readRestarts(ep.id, groups)
   const preview = $('preview-' + ep.id)
-  let delivery, timeout
   const active = () => ticket === request && !chat.hidden && !$('chat').hidden && !$('library').hidden
+  const saveRestarts = () => save('restart.' + ep.id, restarts.size ? Object.fromEntries(
+    [...restarts].map(([id, { answers, sent }]) => [id, { answers, sent: [...sent] }])) : null)
+
+  // The chat and each restarted episode deliver their messages on their own, restarted ones first.
+  let deliveries = [], timeout, ended = false
+  function step(delivery) {
+    const { messages, panel, sent: own } = delivery
+    const before = [...own].join()
+    delivery.started = true
+    if (messages.next().done) deliveries = deliveries.filter(other => other !== delivery)
+    if ([...own].join() !== before) {
+      if (own === sent) save(sentKey, [...sent])
+      else saveRestarts()
+    }
+    if (preview) setChatPreview(preview, chatStatus(groups, answers, sent, restarts))
+    $('reply').textContent = ended && !restarts.size ? 'End of conversation' : ''
+    if (panel) panel.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' })
+    else chat.scrollTop = chat.scrollHeight
+  }
   function advanceChat() {
     clearTimeout(timeout)
-    if (!delivery || !active()) return
+    if (!deliveries.length || !active()) return
     if (document.hidden || document.querySelector('dialog[open]')) {
       timeout = setTimeout(advanceChat, 200)
       return
     }
-    const before = [...sent].join()
-    const result = delivery.next()
-    if (preview) setChatPreview(preview, chatSummary(groups, answers, sent))
-    if ([...sent].join() !== before) save(sentKey, [...sent])
-    chat.scrollTop = chat.scrollHeight
-    if (result.done) delivery = null
-    else timeout = setTimeout(advanceChat, 1500)
+    const fresh = () => deliveries.find(delivery => !delivery.started)
+    if (!fresh()) step(deliveries[0])
+    while (fresh()) step(fresh())
+    if (deliveries.length) timeout = setTimeout(advanceChat, 1500)
   }
   function draw() {
-    delivery = conversation()
+    chat.replaceChildren()
+    $('reply').replaceChildren()
+    ended = false
+    deliveries = [{ messages: conversation(), sent }]
     advanceChat()
   }
   $('chat').onclick = event => {
     if (!event.target.closest('button, a, input, select, textarea, [role="button"]')) advanceChat()
   }
+
   function* conversation() {
-    chat.replaceChildren()
-    $('reply').replaceChildren()
-    let pending = false
-    conversation: for (const { id, block, reply, i, show } of chatBlocks(groups, answers)) {
-      // Closing messages belong to the previous story, even after its invitation.
-      if (block[0].episodeStart && chat.childElementCount)
-        chat.append(element('hr', '', 'chat-divider'))
+    for (const { id, blocks } of chatEpisodes(groups, answers)) {
+      const box = element('section', '', 'chat-episode')
+      const panel = element('div', '', 'chat-messages')
+      box.append(panel)
+      if (chat.childElementCount) addDivider(box)
+      chat.append(box)
+      if (restarts.has(id)) {
+        addDivider(box)
+        replay(id, panel)
+        continue
+      }
+      const finished = yield* deliver(panel, blocks, answers, sent, () => {
+        save(ep.id, answers)
+        draw()
+        chat.scrollTop = chat.scrollHeight
+      }, messages.find(isIncoming))
+      if (!finished) return
+      offerRestart(id, blocks, panel)
+    }
+    ended = true
+  }
+  function addDivider(box) {
+    if (!box.querySelector('.chat-divider')) box.prepend(element('div', '', 'chat-divider'))
+  }
+  // Only an episode with a choice can turn out differently.
+  function offerRestart(id, blocks, panel) {
+    if (!blocks.some(({ block, reply }) => reply && block.length > 1)) return
+    addDivider(panel.parentElement)
+    const restart = button('↻ ' + libraryLabel('Restart'), () => {
+      restart.remove()
+      restarts.set(id, { answers: [], sent: new Set() })
+      saveRestarts()
+      replay(id, panel)
+      advanceChat()
+    })
+    const story = blocks.flatMap(({ show }) => show).map(m => byId.get('r' + m.story)).find(Boolean)
+    if (story) restart.title = labelFor(story, 'title')
+    panel.parentElement.querySelector('.chat-divider').append(restart)
+  }
+  // The earlier replies stay saved until the episode is finished again.
+  function replay(id, panel) {
+    const { answers, sent } = restarts.get(id)
+    const again = () => {
+      saveRestarts()
+      replay(id, panel)
+      advanceChat()
+    }
+    deliveries = deliveries.filter(delivery => delivery.panel !== panel)
+    deliveries.unshift({ messages: replayed(id, panel, answers, sent, again), panel, sent })
+  }
+  function* replayed(id, panel, replies, shown, again) {
+    panel.replaceChildren()
+    const blocks = restartedBlocks(groups, id, replies)
+    // It starts like the chat, with a message that is there at once.
+    const opening = blocks.flatMap(({ block }) => block).find(isIncoming)
+    if (!(yield* deliver(panel, blocks, replies, shown, again, opening))) return
+    const { from, count } = chatEpisodes(groups, answers).find(episode => episode.id === id)
+    // Only messages after the last reply of the chat are recorded.
+    if (from + count === answers.length) for (const key of shown) sent.add(key)
+    answers.splice(from, count, ...replies)
+    restarts.delete(id)
+    save(ep.id, answers)
+    save(sentKey, [...sent])
+    saveRestarts()
+    offerRestart(id, blocks, panel)
+  }
+
+  // Show messages up to the next one that is not delivered yet. Returns whether all were shown.
+  function* deliver(panel, blocks, answers, sent, answered, opening) {
+    for (const { id, block, reply, i, show } of blocks) {
       if (!show) {
-        const panel = element('div', '', 'chat-replies')
-        panel.append(element('strong', libraryLabel('Reply')))
-        pending = true
+        const choices = element('div', '', 'chat-replies')
+        choices.append(element('strong', libraryLabel('Reply')))
         const row = element('div', '', 'reply-row')
         row.setAttribute('aria-live', 'polite')
-        row.append(panel)
-        chat.append(row)
+        row.append(choices)
+        panel.append(row)
         block.forEach((m, index) =>
-          panel.append(
+          choices.append(
             button(display(m.text) || libraryLabel('Reply'), () => {
-              answers[i] = index
-              save(ep.id, answers)
+              answers.push(index)
               save('last', ep.id)
               updateResume()
-              draw()
+              answered()
             }),
           ),
         )
-        break
+        return false
       }
       // The extracted group defines one portrait and a stack of separate bubbles.
       let body
@@ -204,13 +323,14 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
           body = element('div')
           if (!reply) body.append(element('b', labelFor(ep, 'book')))
           row.append(body)
-          chat.append(row)
+          panel.append(row)
         }
         const key = id + ':' + position
-        const incoming = !reply && (m.text || m.image)
+        const incoming = isIncoming(m)
+        const past = i < answers.length
         // Anything before the latest reply was already shown, so only the messages
-        // after it are recorded. The first visible incoming message is always immediate.
-        if (incoming && m !== firstIncoming && i >= answers.length && !sent.has(key)) {
+        // after it are recorded.
+        if (incoming && m !== opening && !past && !sent.has(key)) {
           const dots = element('p', '', 'chat-typing')
           dots.setAttribute('aria-label', 'Typing')
           dots.append(element('span'), element('span'), element('span'))
@@ -220,7 +340,7 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
         }
         if (m.text) body.append(element('p', display(m.text)))
         if (m.image) body.append(chatAttachment(m.image, reply ? 'Sensei' : labelFor(ep, 'book')))
-        if (i < answers.length) sent.delete(key)
+        if (past) sent.delete(key)
         else if (incoming) sent.add(key)
         const story = byId.get('r' + m.story)
         if (story) {
@@ -233,15 +353,12 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
           invitation.title = labelFor(story, 'title')
           invitation.dataset.storyId = story.id
           card.append(element('strong', libraryLabel('Relationship Event')), invitation)
-          chat.append(card)
-          if (!progress?.done) {
-            pending = true
-            break conversation
-          }
+          panel.append(card)
+          if (!progress?.done) return false
         }
       }
     }
-    if (!pending) $('reply').textContent = 'End of conversation'
+    return true
   }
   const foundStories = matches && stories.some((story) => matches.has(story.id))
   $('relationshipStories').replaceChildren(
@@ -267,11 +384,10 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
     const reading = view === 'messages'
     $('messages').hidden = $('reply').hidden = !reading
     $('relationshipStories').hidden = reading
-    $('restartChat').hidden = !reading
     if (reading) draw()
     else {
       clearTimeout(timeout)
-      delivery = null
+      deliveries = []
     }
     for (const [id, active] of [
       ['showMessages', reading],
@@ -283,19 +399,11 @@ async function openChat(ep, stories, mode = 'messages', matches = null) {
     selection.chapterId = reading ? 'messages' : 'stories'
     if (!$('query').value.trim()) save('shelf', selection)
   }
-  $('restartChat').textContent = '↻ ' + libraryLabel('Restart')
   $('showMessages').textContent = libraryLabel('Messages')
   $('showStories').textContent = libraryLabel('Stories') + ' (' + stories.length + ')'
   $('showMessages').disabled = !isChat(ep)
-  $('showStories').disabled = $('restartChat').disabled = false
+  $('showStories').disabled = false
   $('showMessages').onclick = () => showView('messages')
   $('showStories').onclick = () => showView('stories')
-  $('restartChat').onclick = () => {
-    answers = []
-    sent.clear()
-    save(sentKey, [])
-    save(ep.id, answers)
-    draw()
-  }
   showView(isChat(ep) ? mode : 'stories')
 }

@@ -1812,9 +1812,28 @@ dialog::backdrop {
   padding: var(--chat-padding);
 }
 .chat-divider {
-  margin: 16px 0;
-  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px; /* The button comes and goes without moving the messages. */
+  margin: 8px 0;
+}
+.chat-divider::before {
+  content: '';
+  flex: 1;
   border-top: 1px solid #dce6ec;
+}
+.chat-divider button {
+  padding: 3px 12px;
+  border-radius: 999px;
+  box-shadow: none;
+  background: #f3f7fa;
+  border: 1px solid #d5e0e8;
+  color: #4a5c71;
+  font-size: 13px;
+}
+.chat-divider button:hover {
+  background: #e6eef4;
 }
 .bubble {
   display: flex;
