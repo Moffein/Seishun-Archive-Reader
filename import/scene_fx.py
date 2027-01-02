@@ -890,6 +890,11 @@ def main(only=None):
             for layer in entry.get('layers', []):
                 if layer in scenes:
                     entry['effects'] = scenes[layer]
+                    shown = json.loads((out/scenes[layer]).read_text())['rigs']
+                    # A few lobbies keep the empty placeholder of a rig, without any artwork.
+                    drawn = {name for name, rig in shown.items() if rig['queues']}
+                    if missing := drawn - {*entry['layers'], *entry.get('intro', [])}:
+                        print(f'{layer}: rigs that are not drawn: {", ".join(sorted(missing))}', flush=True)
         listing.write_text(json.dumps(data))
     print(len(scenes), 'scenes have timeline effects')
 

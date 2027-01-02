@@ -39,6 +39,12 @@ def voices(wanted):
             raise ValueError(f'Catalog mismatch in {pack}')
     return found
 
+def background(home, rigs):
+    """The rig behind a lobby's closeup. Most lobbies have it in the closeup, and the others do not agree on a name."""
+    student = home.removesuffix('_home')
+    names = (student+'_bg', home+'_background', student+'bg_home') if home.endswith('_home') else ()
+    return next((name for name in names if name in rigs), None)
+
 def main():
     rigs = json.loads(Path('.import/live2d.json').read_text(encoding='utf-8'))
     wanted = {clip_key(e) for rig in rigs.values() for e in rig['events']}
@@ -49,12 +55,12 @@ def main():
             pattern = re.escape(name.removesuffix('_home'))+r'_(?:scene(?:_\d+)?|\d\d)'
             intros[name] = sorted(n for n in rigs if re.fullmatch(pattern, n))
     intro_rigs = {n for parts in intros.values() for n in parts}
+    backgrounds = {name: background(name, rigs) for name in rigs}
     scenes = {}
     for name, rig in rigs.items():
-        if name.endswith('_bg') or name in intro_rigs:
+        if name.endswith('_bg') or name in intro_rigs or name in backgrounds.values():
             continue
-        background = name.removesuffix('_home')+'_bg' if name.endswith('_home') else ''
-        layers = [n for n in (background, name) if n in rigs]
+        layers = [n for n in (backgrounds[name], name) if n]
         events = {e for n in layers+intros.get(name, []) for e in rigs[n]['events']}
         scenes[name+'.webp'] = {
             'layers': layers,

@@ -1491,7 +1491,9 @@
           rig.skeleton.scaleY = sy * fit
           rig.skeleton.x = dx * fit
           rig.skeleton.y = VIEW[3] + (dy - VIEW[3]) * fit
-          rig.visible = Math.abs(dx) < 2000 && Math.abs(dy) < 2000 && (!info.active || track(info.active, t) > 0.5)
+          // Art that waits for its turn stands far off the stage. Enlarged art has to move further to show another part.
+          const near = (way, size) => Math.abs(way) < 2000 * Math.max(1, Math.abs(size))
+          rig.visible = near(dx, sx) && near(dy, sy) && (!info.active || track(info.active, t) > 0.5)
         }
       },
       // Only the effects of one layer, `t` seconds after they began, onto whatever is being drawn to.

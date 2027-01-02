@@ -68,7 +68,7 @@ function convert(name) {
 }
 let ok = 0
 for (const f of fs.readdirSync(dir).filter((p) => p.endsWith('.skel'))) {
-  if (memory && !/^(?:sc[0-9_]+|.*_(home|bg))\.skel$/.test(f)) continue
+  if (memory && !/^(?:sc[0-9_]+|.*_(home|bg|home_background))\.skel$/.test(f)) continue
   if (!memory && f.endsWith('_home.skel')) continue
   try {
     convert(f.slice(0, -5))

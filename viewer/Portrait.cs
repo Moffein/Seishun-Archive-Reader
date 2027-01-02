@@ -116,8 +116,10 @@ sealed class Portrait(string folder, bool still = false)
         var light = still ? new float[pixels.Length] : null;
         if (still)
         {
-            var bg = Path.Join(folder, model.Replace("_home", "_bg") + ".json");
-            if (model.EndsWith("_home") && File.Exists(bg)) Draw(JsonSerializer.Deserialize<Model>(File.ReadAllText(bg), options)!);
+            // The same names as in live2d_voices.py.
+            string[] names = model.EndsWith("_home") ? [model[..^5] + "_bg", model + "_background", model[..^5] + "bg_home"] : [];
+            if (names.Select(name => Path.Join(folder, name + ".json")).FirstOrDefault(File.Exists) is { } bg)
+                Draw(JsonSerializer.Deserialize<Model>(File.ReadAllText(bg), options)!);
         }
         Draw(rig);
         if (light != null) Develop(light, pixels);

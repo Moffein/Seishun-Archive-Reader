@@ -107,8 +107,8 @@ if (assets/'scenes/students.json').is_file():
         if 'change' in student:
             assert str(student['change']['profile']) in catalog['profiles'],number
 if (assets/'scenes/student-lines.json').is_file():
-    for number,lobbies in read('scenes/student-lines.json').items():
-        for line in (line for group in lobbies.values() for line in group):
+    for number,spoken in read('scenes/student-lines.json').items():
+        for line in (line for group in spoken.values() for line in group):
             assert line['parts'] and all(part['text'] for part in line['parts']),number
             for part in line['parts']:
                 for voice in part.get('voices',{}).values():

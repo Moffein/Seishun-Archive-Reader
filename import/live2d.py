@@ -8,7 +8,7 @@ raw = Path('.import/live')
 out = Path('Assets/live')
 # The same rigs the importer bakes into still images (see poses.mjs --memories).
 # Intro rigs are separate: name_scene, name_scene_0, or numbered name_00, name_01.
-SCENE = re.compile(r'^(?:sc[0-9_]+|.*_(?:home|bg|scene(?:_\d+)?|\d\d))$')
+SCENE = re.compile(r'^(?:sc[0-9_]+|.*_(?:home|bg|home_background|scene(?:_\d+)?|\d\d))$')
 
 def export(path):
     for obj in load_bundle(path).objects:

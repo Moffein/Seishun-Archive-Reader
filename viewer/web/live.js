@@ -163,9 +163,17 @@
       state.setAnimation(0, opening, false)
       if (idle) state.addAnimation(0, idle, true, 0)
     } else if (idle) state.setAnimation(0, idle, true)
-    data.animations
-      .filter((a) => /^BG_Loop_/i.test(a.name))
-      .forEach((a, i) => state.setAnimation(4 + i, a.name, true))
+    const loops = data.animations.filter((a) => /^BG_Loop_/i.test(a.name))
+    loops.forEach((a, i) => state.setAnimation(4 + i, a.name, true))
+    // The whale in Hoshino's aquarium: as in the game, it comes by 3 to 4 seconds after the scene begins, and from then
+    // on again and again.
+    const whale = data.animations.find((a) => /^WhaleMove_/.test(a.name)),
+      first = whale && data.findAnimation('Start_' + whale.name)
+    if (first) {
+      const wait = () => 3 + Math.random()
+      state.addAnimation(4 + loops.length, first.name, false, wait())
+      state.addAnimation(4 + loops.length, whale.name, true, first.duration + wait())
+    }
   }
 
   // Some scenes use talks without a voice or a body part for a new pose. Those stay until the next one: they
