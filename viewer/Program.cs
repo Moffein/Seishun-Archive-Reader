@@ -192,7 +192,7 @@ async Task Serve(HttpContext ctx)
         else if (Regex.IsMatch(path, @"^/lobbies/[a-z0-9_-]+\.json$")) file = Path.Join(assets, path);
         else if (Regex.IsMatch(path, @"^/previews/[a-z0-9_-]+\.webp$"))
             file = Path.GetFullPath(Path.Join("UserAssets", "Previews", "MemoLobbies", Path.GetFileName(path)));
-        else if (Regex.IsMatch(path, @"^/(?:index\.html|style\.css|notices\.txt|[a-z]+\.js)$")) file = Path.Join(web, path);
+        else if (Regex.IsMatch(path, @"^/(?:index\.html|favicon\.svg|style\.css|notices\.txt|[a-z]+\.js)$")) file = Path.Join(web, path);
         else if (Regex.IsMatch(path, @"^/(?:library\.json|ui\.json|(?:scenes|images|music|effects|kr|jp|covers|video|live)/[^/]+\.(?:json|webp|jpg|png|ogg|wav|mp4)|live/[^/]+\.(?:skel|atlas))$"))
         {
             var relative = Uri.UnescapeDataString(path[1..]);
@@ -217,6 +217,7 @@ async Task Serve(HttpContext ctx)
             ".html" => "text/html; charset=utf-8",
             ".js" => "text/javascript",
             ".css" => "text/css",
+            ".svg" => "image/svg+xml",
             ".webp" => "image/webp",
             ".jpg" => "image/jpeg",
             ".png" => "image/png",
