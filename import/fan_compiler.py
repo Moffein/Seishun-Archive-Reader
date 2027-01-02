@@ -14,6 +14,7 @@ import zlib
 import decagrammaton
 from fan_cache import dependencies, library_signature
 import fan_diagnostics
+import fan_dialogs
 import fan_items
 import fan_labels
 import fan_momotalk
@@ -84,13 +85,16 @@ def match_pack(pack, report):
         # so apply no replacement before every matcher has run.
         catalog = fan_students.catalog()
         items, unique = fan_items.overlays(*context, fan_students.unique_items(catalog))
+        spoken = fan_students.spoken_lines()
+        lines = fan_dialogs.overlays(pack.folder, pack.manifest, japanese, report, spoken)
         replaced = fan_labels.verify(*context, ui_keys.resolve_installed)
         replaced |= fan_names.verify(*context)
         replaced |= fan_momotalk.overlays(pack.folder, japanese, report, pack.manifest, pack.groups)
     except (EOFError, KeyError, zlib.error, zipfile.BadZipFile) as error:
         raise ValueError(f'Invalid translation reference: {error}') from error
     menus.pop('descriptions', None)  # Used by the items only.
-    students = fan_students.overlay(catalog, replaced.pop('profiles'), unique, pack.settings['fallback'])
+    students = fan_students.overlay(catalog, replaced.pop('profiles'), unique, spoken, lines,
+                                    pack.settings['fallback'])
     return MatchedPack(groups, menus | replaced, items, students, references)
 
 
@@ -102,7 +106,8 @@ def add_results(report, compiled, items, students):
     report['compiledText'] = sum(bool(line.get('text')) for scene in overlay['scenes'].values()
                                  for line in scene['lines'].values())
     report['valentineItems'] = len(items)
-    report['studentTexts'] = sum(len(texts) for table in students.values() for texts in table.values())
+    report['studentTexts'] = sum(len(texts) for name in ('profiles', 'items') for texts in students[name].values())
+    report['lobbyLines'] = len(students['lines'])
     report['compiledEntries'] = len(overlay.get('entries', {}))
     report['compiledLabels'] = len(overlay.get('labels', {}))
     report['rejectedLabels'] = compiled.rejected_labels

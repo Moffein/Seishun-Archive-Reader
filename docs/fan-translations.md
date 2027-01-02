@@ -35,7 +35,7 @@ compile. The summary is followed by detailed identifiers and row numbers.
 - Compiled counts the text and records emitted by the viewer.
 - Remapped counts source fields matched at a different ID or line before
   final validation. See movedRows, neighborRows, movedMessages, movedProfiles,
-  movedNames, movedLabels and movedItems.
+  movedLines, movedNames, movedLabels and movedItems.
 - Absent groups are Decagrammaton scripts missing from the installed extract.
   Their source rows may include commands. For every format, absent messages
   include students without an installed thread and likely additions to existing
@@ -419,8 +419,7 @@ not replay the intro or reset the tap sequence.
 
 Run `node tests/memo-translations.cjs` from the repository root to test
 opening lines, taps, caption refresh, fallback and overlapping requests.
-CharacterDialog and voice subtitle tables remain separate from the timed
-relationship captions.
+Voice subtitle tables remain separate from the timed relationship captions.
 
 ## Shared UI labels
 
@@ -507,6 +506,25 @@ Unique Items use `<id>-Name` and `<id>-Description` in `LocalizeEtcExcel.toml`, 
 same file. Headings and school names use `<id>-Text` in `LocalizeExcel.toml` for the IDs under `labels`.
 The names of designers, illustrators and voice actors stay official.
 
+What students say when they are clicked comes from `CharacterDialogExcel.toml`, with
+`<student>-<DisplayOrder>-<number>` as key. The number counts rows with the same order, and is 1 for
+most. The keys are the `id` values in `Assets/scenes/student-lines.json`. A line can have several parts
+with a key each.
+
+```toml
+[translation]
+10042-100-1 = "Tell me if I can help."
+```
+
+- MSBA counts the rows of each group. The first extract that has a group supplies its references, if both
+  have the same number of rows. Otherwise the group is listed in uncertainLines and stays official.
+- ExcelDB Replacement packs take the references from their ZIP, including packs installed earlier.
+- Decagrammaton needs the same student in RAW-TEXT-JP-Jp.
+
+A row keeps its translation while one official language is unchanged. A row with a new key needs two
+languages that are unique to the student and the lobby. Keep Reference/dialogs-v1.json.gz with the pack.
+The same table has lines for other places, such as the cafe, which the viewer does not use.
+
 Each field is checked and falls back by itself, like statuses. Fields equal to the official text of
 the fallback language are left out of the cache. The report counts the rest as studentTexts and lists
 fields without a match in unmatchedProfiles, unless the student is not in the game yet.
@@ -589,5 +607,6 @@ requiresReview for positional matching.
   represent the EX weapon name and Detailed Info. Never merge by weapon name.
 - CharacterDialog, CharacterDialogEvent and CharacterDialogBattlePass retain text
   with category, condition and character keys in the corresponding Raw record.
+  CharacterDialog also has student, costume, order, category and group.
 - CharacterVoiceSubtitle and CharacterDialogSubtitle retain cue, group and cvGroup.
   Audio and lobby behavior are outside this format.

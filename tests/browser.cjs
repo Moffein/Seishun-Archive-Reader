@@ -1,7 +1,7 @@
 // Shared by the browser tests. A test must never change the settings or the reading
 // progress of the person whose viewer it runs against, so both are kept in memory.
 // Details of the band event, songs of the menu, posts of FruLink, event lobbies and Student Info, absent from older libraries.
-const optional = ['/scenes/band.json', '/scenes/menu-music.json', '/scenes/frulink.json', '/scenes/event-lobbies.json', '/scenes/students.json']
+const optional = ['/scenes/band.json', '/scenes/menu-music.json', '/scenes/frulink.json', '/scenes/event-lobbies.json', '/scenes/students.json', '/scenes/student-lines.json']
 
 // The viewer saves once more while a page closes, too late for page.route to catch it.
 function blockLateSaves(page) {

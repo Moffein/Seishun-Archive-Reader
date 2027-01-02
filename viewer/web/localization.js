@@ -158,6 +158,11 @@ function createLocalization(load, selected, pack = () => '') {
     return fanLibrary?.students?.[table]?.[id]?.[field] || localized({ values })
   }
 
+  // What a student says in the lobby.
+  function spoken({ id, text }) {
+    return fanLibrary?.students?.lines?.[id] || localized({ values: text })
+  }
+
   function valentineItem({ item, text }) {
     const fan = fanLibrary?.items?.[item]
     const official = text?.[selected()]
@@ -203,7 +208,7 @@ function createLocalization(load, selected, pack = () => '') {
     return rows
   }
 
-  return { configure, choice, loadLibrary, english, ui, label, searchPrompt, episode, resolve, localized, student, valentineItem, variant, source, scene }
+  return { configure, choice, loadLibrary, english, ui, label, searchPrompt, episode, resolve, localized, student, spoken, valentineItem, variant, source, scene }
 }
 
 // Fan packs can reorder distinct numbered branches. Preserve the supplied

@@ -60,7 +60,7 @@ class Students(Workspace):
         self.assertEqual(self.shown('native'), {
             'profiles': {'7': {'Hobby': 'Naps', 'Club': 'Team', 'WeaponDesc': 'Hobby en', 'Height': 'Tall'},
                          '70001': {'ProfileIntroduction': 'Later'}},
-            'items': {'46': {'name': 'edit', 'description': 'edit'}}})
+            'items': {'46': {'name': 'edit', 'description': 'edit'}}, 'lines': {}})
         self.assertEqual(self.report('native')['studentTexts'], 7)
         # A student who is not in the game is no mistake of the pack.
         self.assertNotIn('unmatchedProfiles', self.report('native'))
@@ -87,7 +87,7 @@ class Students(Workspace):
         self.assertEqual(self.start(), [])
         Path('Assets/scenes/students.json').unlink()
         self.assertEqual(self.start(), ['native'])
-        self.assertEqual(self.shown('native'), {'profiles': {}, 'items': {}})
+        self.assertEqual(self.shown('native'), {'profiles': {}, 'items': {}, 'lines': {}})
         # The rewards of Valentine's Day do not depend on the popup.
         self.assertEqual(self.report('native')['valentineItems'], 1)
 
@@ -105,7 +105,7 @@ class Students(Workspace):
     def test_replacement_only_sends_changes(self):
         self.excel(hobby='Naps')
         self.start()
-        self.assertEqual(self.shown('excel'), {'profiles': {'7': {'Hobby': 'Naps'}}, 'items': {}})
+        self.assertEqual(self.shown('excel'), {'profiles': {'7': {'Hobby': 'Naps'}}, 'items': {}, 'lines': {}})
 
     def strip(self, folder):
         """An index from before Student Info only knows the status and the personal name."""

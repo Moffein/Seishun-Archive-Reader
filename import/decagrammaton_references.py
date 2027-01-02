@@ -1,6 +1,7 @@
 """Capture original source text and optional companion data for later rebuilds."""
 import re
 
+import fan_dialogs
 import fan_items
 import fan_labels
 from fan_momotalk import save_reference
@@ -151,6 +152,7 @@ def attach_references(path, target):
         fan_names.add_japanese(path.parent, target)
         fan_items.add_japanese(path.parent, target)
         add_item_references(path.parent, target)
+        fan_dialogs.add_japanese(path.parent, target)
         save_reference(path.parent, target, 'japanese')
         save_reference(path.parent, target, 'english')
 

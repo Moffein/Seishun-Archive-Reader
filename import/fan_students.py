@@ -5,12 +5,20 @@ from fan_translations.files import read_json
 from fan_translations.localized_fields import signed
 
 CATALOG = Path('Assets/scenes/students.json')
+LINES = Path('Assets/scenes/student-lines.json')  # From student_lines.py.
 # The catalog has a shorter name for this field of the game.
 RENAMED = {'ClubNameForGacha': 'Club'}
 
 
 def catalog():
     return read_json(CATALOG) if CATALOG.is_file() else dict(students={}, profiles={})
+
+
+def spoken_lines():
+    """What the students of the popup say, by row of the game's table."""
+    lines = read_json(LINES) if LINES.is_file() else {}
+    return {part['id']: part['text'] for lobbies in lines.values() for group in lobbies.values()
+            for line in group for part in line['parts'] if 'id' in part}
 
 
 def unique_items(data):
@@ -24,7 +32,7 @@ def edits(texts, official, fallback):
             if name in official and text.strip() != official[name].get(fallback, '').strip()}
 
 
-def overlay(data, profiles, items, fallback):
+def overlay(data, profiles, items, spoken, lines, fallback):
     """Bind profiles by student ID, including the ones that change after a story, and items by unsigned ID."""
     shown = {}
     for number, texts in profiles.items():
@@ -35,4 +43,5 @@ def overlay(data, profiles, items, fallback):
     known = unique_items(data)
     found = {str(known[key]['id']): kept for key, texts in items.items()
              if (kept := edits(texts, known[key], fallback))}
-    return dict(profiles=shown, items=found)
+    said = {key: text for key, text in lines.items() if text != spoken[key].get(fallback, '').strip()}
+    return dict(profiles=shown, items=found, lines=said)

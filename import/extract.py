@@ -142,6 +142,16 @@ def scenario_content_types():
         return result
     return {}
 
+def save_table(db, name):
+    # --scripts-only and --battles-only replace the tables of the active library.
+    work.mkdir(exist_ok=True)
+    partial = work/(name+'.bin.part')
+    with partial.open('wb') as f:
+        for (row,) in db.execute(f'SELECT Bytes FROM {name}DBSchema ORDER BY rowid'):
+            f.write(struct.pack('<I', len(row)))
+            f.write(row)
+    partial.replace(work/(name+'.bin'))
+
 def tables(names=None):
     work.mkdir(exist_ok=True)
     if not names or 'ContentsScenario' in names:
@@ -156,13 +166,7 @@ def tables(names=None):
                  'Character','Localize','LocalizeEtc','LocalizeCharProfile','AcademyMessanger','EventContentScenario','EventContentStage','ContentsScenario',
                  'ScenarioTransition','ScenarioBGEffect','ScenarioCharacterEmotion','ScenarioScript'):
         print('Reading', name, flush=True)
-        # --scripts-only and --battles-only replace the tables of the active library.
-        partial = work/(name+'.bin.part')
-        with partial.open('wb') as f:
-            for (row,) in db.execute(f'SELECT Bytes FROM {name}DBSchema ORDER BY rowid'):
-                f.write(struct.pack('<I', len(row)))
-                f.write(row)
-        partial.replace(work/(name+'.bin'))
+        save_table(db, name)
     db.close()
 
 def catalog():

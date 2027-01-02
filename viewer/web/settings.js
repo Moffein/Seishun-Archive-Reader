@@ -2,6 +2,7 @@
 
 const prefs = {
   username: '',
+  birthday: '', // Such as 01/31. Only used for the lines of students in Student Info.
   volume: 0.22,
   effects: 0.32,
   voice: 0.8,
@@ -21,6 +22,7 @@ const prefs = {
 const level = (v) => v >= 0 && v <= 1
 const sensible = {
   username: (v) => v.length <= 24,
+  birthday: (v) => /^((0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01]))?$/.test(v),
   volume: level,
   effects: level,
   voice: level,
@@ -115,6 +117,34 @@ async function openNotices() {
   }
 }
 
+// Two lists that fill the hidden field of the setting. It stays empty until both are chosen.
+function birthdayChoice() {
+  const months = $('birthMonth'), days = $('birthDay'), field = $('birthday')
+  const name = new Intl.DateTimeFormat('en-US', { month: 'long' })
+  const two = (number) => String(number).padStart(2, '0')
+  months.add(new Option('Month', ''))
+  for (let i = 0; i < 12; i++) months.add(new Option(name.format(new Date(2024, i, 1)), two(i + 1)))
+  function fill(chosen) {
+    // A leap year, so that the 29th of February can be chosen.
+    const count = months.value ? new Date(2024, Number(months.value), 0).getDate() : 0
+    days.replaceChildren(new Option('Day', ''), ...Array.from({ length: count }, (_, i) => new Option(i + 1, two(i + 1))))
+    days.value = chosen && Number(chosen) <= count ? chosen : ''
+    days.disabled = !count
+  }
+  const [month, day] = field.value.split('/')
+  months.value = month
+  fill(day)
+  months.oninput = () => {
+    fill(days.value)
+    store()
+  }
+  days.oninput = store
+  function store() {
+    field.value = months.value && days.value ? months.value + '/' + days.value : ''
+    field.oninput()
+  }
+}
+
 const openSections = new Set() // As they were left, until the page is closed.
 for (let b of document.querySelectorAll('.settings'))
   b.onclick = () => {
@@ -153,6 +183,7 @@ for (let b of document.querySelectorAll('.settings'))
         }
       }
     }
+    birthdayChoice()
     function syncFallback() {
       $('textLanguage').disabled = fanPacks.has(prefs.fanPack)
       $('textLanguage').value = storyLocale()

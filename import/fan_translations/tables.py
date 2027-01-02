@@ -10,10 +10,11 @@ from .models import LANGUAGES
 SCENARIO = 'ScenarioScript'
 CHAT = 'AcademyMessanger'
 PROFILE = 'LocalizeCharProfile'
+SPOKEN = 'CharacterDialog'  # What students say outside of stories.
 # Tables that identify speakers and students.
 IDENTITY = ('Character', 'ScenarioCharacterName', 'LocalizeEtc')
 DIALOG = {
-    'CharacterDialog': (16, {29, 30}),
+    SPOKEN: (16, {29, 30}),
     'CharacterDialogEvent': (16, {27}),
     'CharacterDialogBattlePass': (15, {24}),
     'CharacterVoiceSubtitle': (7, {11}),
@@ -23,6 +24,12 @@ DIALOG = {
 
 def localized(row, start, stride=1):
     return {lang: row.text(start + i * stride) for i, lang in enumerate(LANGUAGES)}
+
+
+def dialog_key(orders, student, order):
+    """Name a row of CharacterDialog. Call this for every row of the table, since a few share their order."""
+    orders[student, order] += 1
+    return f'{student}-{order}-{orders[student, order]}'
 
 
 def identity(name, row):
@@ -61,6 +68,9 @@ def reference(name, row, positions):
             result = dict(text=localized(row, start))
             if name.endswith('Subtitle'):
                 result.update(cvGroup=row.text(1), group=row.int32(2), cue=row.text(3))
+            elif name == SPOKEN:
+                result.update(student=row.uint32(1), costume=row.int64(2), order=row.int64(3),
+                              category=row.int32(5), group=row.int64(10))
             return result
     return None
 

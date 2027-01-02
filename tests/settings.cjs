@@ -31,3 +31,7 @@ test('the two settings that were turned round keep their meaning', () => {
   assert.deepEqual(choices(adopted({ ...before, disableL2d: false, reduce: true })), { ...before, l2d: true, motion: false })
   assert.deepEqual(choices(adopted({ ...before, disableL2d: true, reduce: false })), { ...before, l2d: false, motion: true })
 })
+test('only a day of the year is a birthday', () => {
+  for (const birthday of ['', '01/31', '02/29', '12/05']) assert.equal(adopted({ birthday }).birthday, birthday)
+  for (const birthday of ['1/31', '13/01', '01/32', '2000-01-31', 5]) assert.equal(adopted({ birthday }).birthday, '')
+})

@@ -126,9 +126,10 @@ function studentSprite(area) {
 
   return {
     show(nextModel, nextFace) {
+      // The server takes its time to draw stills, so only ask for those that are seen.
+      if (canvas.hidden || nextModel !== model) still.src = portraitSource(nextModel, nextFace, area.clientHeight)
       model = nextModel
       face = nextFace
-      still.src = portraitSource(model, face, area.clientHeight)
       if (rigs && !frame) frame = requestAnimationFrame(tick)
     },
     stop() {
@@ -181,9 +182,21 @@ function openStudentInfo(catalog, opened) {
   popup.append(bar, page)
   document.body.append(popup)
   popup.showModal()
-  const sprite = studentSprite(stage)
+  // Motions are measured in parts of the game's screen, which the figure stands for.
+  const figure = element('div', '', 'student-figure')
+  const body = element('div', '', 'student-body')
+  figure.append(body)
+  const touch = button('', () => talk(), 'student-touch')
+  touch.hidden = true
   const styleList = element('div', '', 'student-styles')
-  stage.append(styleList)
+  stage.append(figure, touch, styleList)
+  const sprite = studentSprite(body)
+  const nextLine = createLineDeck()
+  const speaker = lobbySpeaker(stage, ({ face, motion }) => {
+    sprite.show(students[shown.id].rig, face || shown.face)
+    if (motion && prefs.motion && motions.has(motion)) motions.play(body, motion)
+  })
+  let talking = false, lobbyLines = {}
 
   let shown = { id: opened, face: NEUTRAL_FACE }
   let later = null // Whether the profile after the story was chosen. Until then, that depends on the story.
@@ -211,6 +224,21 @@ function openStudentInfo(catalog, opened) {
     if (name) area.append(element('h3', title(name)))
     copy.append(area)
     return area
+  }
+
+  const spokenLines = () => lobbyLines[shown.id]?.[shown.face === NEUTRAL_FACE ? 'UILobby' : 'UILobby2']
+
+  // A line cannot be interrupted, other than by another outfit or style.
+  async function talk() {
+    if (talking) return
+    talking = true
+    const { id, face } = shown
+    const line = nextLine(studentStyles(catalog, id)[0]?.id ?? id, spokenLines(), dayOf(new Date()),
+      { student: birthdayDate(profiles[id].Birthday?.en), player: prefs.birthday })
+    if (!line || await speaker.say(line)) {
+      talking = false
+      sprite.show(students[id].rig, face)
+    }
   }
 
   function drawStyleList() {
@@ -303,6 +331,10 @@ function openStudentInfo(catalog, opened) {
     const { rig, background } = students[next.id]
     if (next.id !== shown.id) copy.scrollTop = 0
     shown = next
+    speaker.stop()
+    talking = false
+    touch.hidden = !spokenLines()
+    touch.setAttribute('aria-label', nameOf(next.id))
     stage.style.backgroundImage = background ? `url("/covers/${background}")` : ''
     sprite.show(rig, next.face)
     drawStyleList()
@@ -310,11 +342,16 @@ function openStudentInfo(catalog, opened) {
   }
   show(shown)
   copy.focus({ preventScroll: true })
+  loadLobbyLines().then(lines => {
+    lobbyLines = lines
+    touch.hidden = !spokenLines()
+  })
 
   let outside = false
   popup.onpointerdown = e => { outside = e.target === popup }
   popup.onclick = e => { if (outside && e.target === popup) popup.close() }
   popup.onclose = () => {
+    speaker.stop()
     sprite.stop()
     popup.remove()
     $('studentInfo').focus({ preventScroll: true })

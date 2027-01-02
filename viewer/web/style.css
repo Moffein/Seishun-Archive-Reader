@@ -1659,6 +1659,16 @@ dialog::backdrop {
   border-radius: 5px;
   max-width: 56%;
 }
+.birthday-choice {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 56%;
+}
+#content .birthday-choice select {
+  max-width: none;
+  min-width: 0;
+}
 #content p {
   font-size: 14px;
   line-height: 1.5;
@@ -2362,19 +2372,86 @@ dialog::backdrop {
   overflow: hidden;
   background: #9fb7c9 center / cover no-repeat;
 }
-.student-stage > img {
+.student-figure {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 2960 / 1849; /* The game's screen, beside a character as tall as this. */
+  transform: translateX(-50%);
+  container-type: inline-size;
+}
+.student-body {
+  position: absolute;
+  inset: 0;
+}
+.student-touch {
+  position: absolute;
+  inset: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.student-touch[hidden] {
+  display: none;
+}
+.student-touch:active {
+  transform: none;
+}
+.student-touch:focus-visible {
+  outline-offset: -3px;
+}
+.student-bubble {
+  position: absolute;
+  right: 12px;
+  top: 56%; /* Below the faces of short students. */
+  width: max-content;
+  max-width: min(250px, 48%);
+  padding: 9px 14px;
+  border-radius: 13px;
+  background: white;
+  color: #2e3a47;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 5px #12375b3b);
+}
+.student-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 16px;
+  border: solid transparent;
+  border-width: 6px 11px 6px 0;
+  border-right-color: white;
+}
+.student-bubble.thought {
+  border-radius: 24px;
+}
+.student-bubble.thought::before {
+  left: -12px;
+  top: 24px;
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: white;
+  box-shadow: -9px 8px 0 -2px white;
+}
+.student-body > img {
   position: absolute;
   left: 50%;
   height: 100%;
   max-width: none;
   transform: translateX(-50%);
 }
-.student-stage > canvas {
+.student-body > canvas {
   position: absolute;
   width: 100%;
   height: 100%;
 }
-.student-stage > [hidden] {
+.student-body > [hidden] {
   display: none;
 }
 .student-styles {
@@ -2550,6 +2627,11 @@ dialog::backdrop {
   }
   .student-copy dl {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .student-bubble {
+    right: 8px;
+    padding: 7px 11px;
+    font-size: 13px;
   }
   #studentInfo {
     padding: 6px 10px;

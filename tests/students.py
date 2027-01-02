@@ -78,6 +78,8 @@ class Students(unittest.TestCase):
         load = lambda path: SimpleNamespace(objects=self.assets[path.name.split('-')[2]])
         for name, value in (('out', self.out), ('root', root), ('database', lambda: self.db), ('load_bundle', load)):
             self.enterContext(patch.object(students, name, value))
+        # The lines have tests of their own, student_lines.py.
+        self.lines = self.enterContext(patch.object(students.student_lines, 'lobby_lines', return_value=True))
 
     def add(self, table, *rows):
         self.db.executemany(f'INSERT INTO {table}DBSchema VALUES (?)', ((row,) for row in rows))
@@ -108,6 +110,7 @@ class Students(unittest.TestCase):
         self.assertIn('4 versions of 2 students, 1 weapons, 1 unique items', output)
         self.assertNotIn('5', catalog['labels'])
         self.assertEqual(catalog['ui'], students.LABELS)
+        self.assertEqual(list(self.lines.call_args.args[1]), [100, 200, 201, 300])
 
     def test_profiles(self):
         catalog, _ = self.catalog()

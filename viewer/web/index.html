@@ -27,6 +27,7 @@
     <script defer src="frulink.js"></script>
     <script defer src="library.js"></script>
     <script defer src="attachments.js"></script>
+    <script defer src="lobbylines.js"></script>
     <script defer src="student.js"></script>
     <script defer src="momotalk.js"></script>
     <script defer src="videos.js"></script>
@@ -213,6 +214,13 @@
     </dialog>
     <template id="prefs">
       <label>Sensei’s Name <input id="username" maxlength="24" placeholder="Leave blank for Sensei" /></label>
+      <label
+        >Sensei’s Birthday
+        <span class="birthday-choice">
+          <select id="birthMonth" aria-label="Month of your birthday"></select>
+          <select id="birthDay" aria-label="Day of your birthday"></select>
+          <input id="birthday" type="hidden" /></span
+      ></label>
       <label>Main Menu Music <input id="menuMusic" type="checkbox" /></label>
       <label>Hide Crossover Content <input id="hideCrossoverContent" type="checkbox" /></label>
       <details class="settings-section">

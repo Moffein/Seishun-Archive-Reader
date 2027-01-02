@@ -12,7 +12,7 @@ def summarize(report):
         return {key: value for key, value in values.items() if value}
 
     missing = {}
-    for kind in ('Name', 'Label', 'Item', 'Profile', 'Message', 'Scenario'):
+    for kind in ('Name', 'Label', 'Item', 'Profile', 'Message', 'Scenario', 'Line'):
         archive = report.get(f'missing{kind}Reference')
         if archive:
             missing.setdefault(archive, []).append(kind.lower())
@@ -20,18 +20,20 @@ def summarize(report):
     return {
         'compiled': dict(story=report['compiledText'], messages=report['compiledMessages'],
                          entries=report['compiledEntries'], labels=report['compiledLabels'],
-                         items=report['valentineItems'], students=report['studentTexts']),
+                         items=report['valentineItems'], students=report['studentTexts'],
+                         lines=report['lobbyLines']),
         'unavailable': nonzero(groups=count('absentGroups'),
                                rows=sum(report.get('absentGroups', {}).values()),
                                messages=count('absentMessages')),
         'unmatched': nonzero(story=grouped('unresolved'), unreferenced=grouped('unreferenced'),
                              messages=count('unmatchedMessages') - count('absentMessages'),
                              profiles=count('unmatchedProfiles'), menu=grouped('excludedMenu'),
+                             lines=count('unmatchedLines') + count('uncertainLines'),
                              itemFields=grouped('excludedItems')),
         'rejected': nonzero(story=grouped('rejected'), messages=count('rejectedMessages'),
                             templates=count('rejectedLabels')),
         'remapped': nonzero(story=grouped('movedRows') + grouped('neighborRows'),
-                            messages=count('movedMessages'), profiles=count('movedProfiles'),
+                            messages=count('movedMessages'), profiles=count('movedProfiles'), lines=count('movedLines'),
                             names=grouped('movedNames'), labels=count('movedLabels'),
                             itemFields=grouped('movedItems')),
         'conversion': nonzero(warnings=count('importWarnings'), conflicts=report.get('conflicts', 0),
@@ -45,7 +47,7 @@ def display(slug, summary):
     sections = [('compiled', 'Compiled'), ('remapped', 'Remapped'),
                 ('unavailable', 'Absent from this extract'), ('unmatched', 'Unmatched'),
                 ('rejected', 'Rejected'), ('conversion', 'Source conversion')]
-    names = {'story': 'story lines', 'entries': 'library entries', 'items': 'item records', 'students': 'student texts',
+    names = {'story': 'story lines', 'entries': 'library entries', 'items': 'item records', 'students': 'student texts', 'lines': 'lobby lines',
              'rows': 'source rows', 'templates': 'UI templates', 'profiles': 'profile fields',
              'menu': 'menu fields', 'itemFields': 'item fields', 'names': 'name or club fields', 'unreferenced': 'unreferenced rows',
              'rawOnly': 'archived only', 'unmappedMessages': 'unmapped messages'}

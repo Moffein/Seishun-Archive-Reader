@@ -12,7 +12,7 @@ from fan_diagnostics import display, summarize
 class Diagnostics(unittest.TestCase):
     def summary(self, **extra):
         return summarize(dict(compiledText=7, compiledMessages=2, compiledEntries=3,
-                              compiledLabels=4, valentineItems=1, studentTexts=5, **extra))
+                              compiledLabels=4, valentineItems=1, studentTexts=5, lobbyLines=6, **extra))
 
     def test_unavailable_is_separate(self):
         summary = self.summary(absentGroups={'a': 8, 'b': 12}, absentMessages=['x'],

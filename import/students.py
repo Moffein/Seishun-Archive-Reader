@@ -14,6 +14,7 @@ from extract import database, load_bundle, out, root
 from fan_translations.tables import PROFILE, fields, localized
 from flatbuffer import FlatRow
 from story_labels import write_catalog
+import student_lines
 
 RELEASED = 3
 PROFILE_FIELDS = ('FullName', 'SchoolYear', 'CharacterAge', 'Birthday', 'Height', 'Hobby', 'WeaponName',
@@ -150,16 +151,16 @@ def export(db):
     print(f"Student Info: {len(students)} versions of {len({student['person'] for student in students})} students, "
           f"{count('weapon')} weapons, {count('item')} unique items, {count('background')} backgrounds, "
           f"{count('style')} styles, {count('look')} second looks, {count('change')} changed profiles", flush=True)
+    return catalog['students']
 
 
 def student_info():
     """The popup is optional, so an unexpected game build must not stop a full import."""
     db = database()
     try:
-        export(db)
+        return student_lines.lobby_lines(db, export(db))
     except (ValueError, struct.error, sqlcipher3.Error) as error:
         print(f'Skipping Student Info: {error}', flush=True)
         return False
     finally:
         db.close()
-    return True

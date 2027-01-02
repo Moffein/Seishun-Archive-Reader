@@ -106,6 +106,13 @@ if (assets/'scenes/students.json').is_file():
         require('covers',student.get('item',{}).get('picture'))
         if 'change' in student:
             assert str(student['change']['profile']) in catalog['profiles'],number
+if (assets/'scenes/student-lines.json').is_file():
+    for number,lobbies in read('scenes/student-lines.json').items():
+        for line in (line for group in lobbies.values() for line in group):
+            assert line['parts'] and all(part['text'] for part in line['parts']),number
+            for part in line['parts']:
+                for voice in part.get('voices',{}).values():
+                    require('',voice)
 if (assets/'scenes/menu-music.json').is_file():
     for songs in read('scenes/menu-music.json').values():
         for song in songs.values():

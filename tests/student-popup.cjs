@@ -26,7 +26,7 @@ async function checkStudentInfo() {
       const open = async id => {
         await page.evaluate(id => openChat(byId.get('t' + id), []), id)
         await page.locator('#studentInfo').click()
-        await page.waitForFunction(idle => document.querySelector(idle ? '.student-stage > canvas:not([hidden])' : '.student-stage > img')
+        await page.waitForFunction(idle => document.querySelector(idle ? '.student-body > canvas:not([hidden])' : '.student-body > img')
           ?.[idle ? 'width' : 'naturalWidth'] > 0, idle)
       }
       const close = async () => {
@@ -40,7 +40,16 @@ async function checkStudentInfo() {
       assert.equal(await page.locator('.student-styles:visible').count(), 0)
       assert.equal(await page.locator('.student-item strong').count(), 1)
       assert.ok(await page.locator('.student-weapon p').textContent())
+
+      // One line at a time. It ends with the popup.
+      const bubble = page.locator('.student-bubble')
+      await page.locator('.student-touch').click()
+      const line = await bubble.textContent()
+      assert.ok(line)
+      await page.locator('.student-touch').click()
+      assert.deepEqual(await bubble.allTextContents(), [line])
       await close()
+      assert.equal(await bubble.count(), 0)
 
       // Both kinds of styles are chosen from the same list.
       for (const id of [found.look, found.style]) {
@@ -70,7 +79,7 @@ async function checkStudentInfo() {
       assert.deepEqual(errors, [])
       await page.close()
     }
-    console.log('Student Info: items, styles, looks and changed profiles passed, with and without idle animations.')
+    console.log('Student Info: items, lines, styles, looks and changed profiles passed, with and without idle animations.')
   } finally {
     await browser.close()
   }

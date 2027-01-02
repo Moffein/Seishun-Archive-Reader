@@ -22,7 +22,8 @@ const files = {
   'fan/demo/library': {
     entries: { sample: { title: 'Fan title', volumeDescription: 'Volume', chapterDescription: 'Chapter' }, t1: { book: 'Student (Dress)', momoStatus: 'Status' } },
     items: { 42: { name: 'Fan chocolate' }, 43: { description: 'Fan description' } },
-    students: { profiles: { 7: { Hobby: 'Fan hobby' } }, items: { 46: { name: 'Fan item' } } },
+    students: { profiles: { 7: { Hobby: 'Fan hobby' } }, items: { 46: { name: 'Fan item' } },
+      lines: { '7-10-1': 'Fan line' } },
     labels: {
       'Relationship Event': 'Событие отношений',
       "To {0}'s Relationship Story": 'К истории отношений {0}',
@@ -73,6 +74,8 @@ async function test() {
   assert.equal(reader.student('items', 46, 'name', hobby), 'Fan item')
   assert.equal(reader.student('items', 46, 'description', { en: 'Original' }), 'Original')
   assert.equal(reader.student('items', 46, 'description', undefined), undefined)
+  assert.equal(reader.spoken({ id: '7-10-1', text: hobby }), 'Fan line')
+  assert.equal(reader.spoken({ id: '7-20-1', text: hobby }), '昼寝')
   const rows = await reader.scene(10)
   assert.deepEqual(rows, [{ text: 'Edited', branch: 3, name: 'New speaker' },
     { text: 'Fallback', club: 'Club' }, { text: '[s1]First' }])
