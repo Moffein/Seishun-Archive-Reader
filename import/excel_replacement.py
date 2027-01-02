@@ -17,12 +17,13 @@ import fan_labels
 import fan_momotalk
 import fan_names
 import fan_profiles
+import fan_subtitles
 from fan_translations.archives import replacement_tables
 from fan_translations.files import save_index, write_json, write_table
 from fan_translations.models import EXCELDB, OFFICIAL
 from fan_translations.paths import IMPORTS, PACKS, ROOT, valid_pack_id
 from fan_translations.scenario_rows import COLUMNS, add_checksum, archived_rows, has_text, row_key
-from fan_translations.tables import CHAT, DIALOG, PROFILE, SCENARIO, SPOKEN, raw_fields
+from fan_translations.tables import CHAT, DIALOG, PROFILE, SCENARIO, SPOKEN, SUBTITLES, raw_fields
 from scenario_matching import INDEX
 from translation_source import build
 
@@ -129,6 +130,8 @@ def convert(folder, source, baseline, column):
         save_index(refs / fan_items.INDEX, fan_items.archive_index(archive, column))
     if SPOKEN in source:
         save_index(refs / fan_dialogs.INDEX, fan_dialogs.archive_index(archive, column))
+    if not source.keys().isdisjoint(SUBTITLES):
+        save_index(refs / fan_subtitles.INDEX, fan_subtitles.archive_index(archive, column))
     save_index(refs / INDEX, row_index)
     write_json(refs / 'source-groups.json', {k: v.hexdigest() for k, v in signatures.items()})
     if conflicts:

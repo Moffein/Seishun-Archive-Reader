@@ -538,6 +538,25 @@ A row keeps its translation while one official language is unchanged. A row with
 languages that are unique to the student and the lobby. Keep Reference/dialogs-v1.json.gz with the pack.
 The same table has lines for other places, such as the cafe, which the viewer does not use.
 
+The Voice Recap has texts of its own in `CharacterDialogSubtitleExcel.toml` (Normal and Event) and
+`CharacterVoiceSubtitleExcel.toml` (Combat, growth and relationship). The keys are the `id` values of the
+parts in `Assets/scenes/student-voices.json`. Names of lines and tabs use `<id>-Text` in `LocalizeExcel.toml`
+for the IDs under `labels`.
+
+```toml
+[translation]
+10042_0020 = "Nice to meet you."
+```
+
+- MSBA uses the same keys. Lines start from the first extract that has them, unless the pack was converted
+  with a reference ZIP.
+- ExcelDB Replacement packs take the references from their ZIP, including packs installed earlier.
+- Decagrammaton names a line `<student>-<CVGroup>-<number>`, and needs the same student in RAW-TEXT-JP-Jp.
+
+These lines keep their translation while one official language has the same letters and digits. Line breaks,
+punctuation and readings in parentheses may change. Lines never move to another key. The report counts them as
+recapLines and lists changed ones in unmatchedRecap. Keep Reference/subtitles-v1.json.gz with the pack.
+
 Each field is checked and falls back by itself, like statuses. Fields equal to the official text of
 the fallback language are left out of the cache. The report counts the rest as studentTexts and lists
 fields without a match in unmatchedProfiles, unless the student is not in the game yet.

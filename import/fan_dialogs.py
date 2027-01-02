@@ -44,10 +44,10 @@ def installed(source=None):
     return build(readable((number, row.data) for number, row in enumerate(rows(path), 1)), source)
 
 
-def readable(records):
+def readable(records, table=SPOKEN):
     for number, data in records:
         try:
-            row = reference(SPOKEN, FlatRow(data), None)
+            row = reference(table, FlatRow(data), None)
         except (struct.error, UnicodeError, IndexError, OverflowError):
             continue
         if row:
@@ -88,8 +88,9 @@ def add_japanese(base, pack):
         save_index(path, index)
 
 
-def read_edits(folder, japanese):
-    files = (folder / 'Reference/TL-TEXT' / FILE).glob('*.toml') if japanese else [folder / (FILE + '.toml')]
+def read_edits(folder, japanese, table=SPOKEN):
+    name = table + 'Excel'
+    files = (folder / 'Reference/TL-TEXT' / name).glob('*.toml') if japanese else [folder / (name + '.toml')]
     texts = {key.removesuffix('-Text'): text for file in sorted(files) for key, text in read_table(file).items()}
     return texts if japanese else {row_id(key): text for key, text in texts.items()}
 

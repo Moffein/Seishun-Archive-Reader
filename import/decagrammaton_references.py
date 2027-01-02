@@ -6,6 +6,7 @@ import fan_items
 import fan_labels
 from fan_momotalk import save_reference
 import fan_names
+import fan_subtitles
 from fan_translations.files import read_json, read_table, replace_json, write_json, write_table
 from fan_translations.models import DECAGRAMMATON as SOURCE
 from fan_translations.paths import english_source, japanese_source
@@ -153,6 +154,7 @@ def attach_references(path, target):
         fan_items.add_japanese(path.parent, target)
         add_item_references(path.parent, target)
         fan_dialogs.add_japanese(path.parent, target)
+        fan_subtitles.add_japanese(path.parent, target)
         save_reference(path.parent, target, 'japanese')
         save_reference(path.parent, target, 'english')
 

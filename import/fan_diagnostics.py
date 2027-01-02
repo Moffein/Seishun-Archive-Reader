@@ -12,7 +12,7 @@ def summarize(report):
         return {key: value for key, value in values.items() if value}
 
     missing = {}
-    for kind in ('Name', 'Label', 'Item', 'Profile', 'Message', 'Scenario', 'Line'):
+    for kind in ('Name', 'Label', 'Item', 'Profile', 'Message', 'Scenario', 'Line', 'Recap'):
         archive = report.get(f'missing{kind}Reference')
         if archive:
             missing.setdefault(archive, []).append(kind.lower())
@@ -21,14 +21,14 @@ def summarize(report):
         'compiled': dict(story=report['compiledText'], messages=report['compiledMessages'],
                          entries=report['compiledEntries'], labels=report['compiledLabels'],
                          items=report['valentineItems'], students=report['studentTexts'],
-                         lines=report['lobbyLines']),
+                         lines=report['lobbyLines'], recap=report['recapLines']),
         'unavailable': nonzero(groups=count('absentGroups'),
                                rows=sum(report.get('absentGroups', {}).values()),
                                messages=count('absentMessages')),
         'unmatched': nonzero(story=grouped('unresolved'), unreferenced=grouped('unreferenced'),
                              messages=count('unmatchedMessages') - count('absentMessages'),
                              profiles=count('unmatchedProfiles'), menu=grouped('excludedMenu'),
-                             lines=count('unmatchedLines') + count('uncertainLines'),
+                             lines=count('unmatchedLines') + count('uncertainLines'), recap=count('unmatchedRecap'),
                              itemFields=grouped('excludedItems')),
         'rejected': nonzero(story=grouped('rejected'), messages=count('rejectedMessages'),
                             templates=count('rejectedLabels')),
@@ -48,7 +48,7 @@ def display(slug, summary):
                 ('unavailable', 'Absent from this extract'), ('unmatched', 'Unmatched'),
                 ('rejected', 'Rejected'), ('conversion', 'Source conversion')]
     names = {'adaptedChoices': 'adapted choices', 'story': 'story lines', 'entries': 'library entries', 'items': 'item records', 'students': 'student texts', 'lines': 'lobby lines',
-             'rows': 'source rows', 'templates': 'UI templates', 'profiles': 'profile fields',
+             'recap': 'Voice Recap lines', 'rows': 'source rows', 'templates': 'UI templates', 'profiles': 'profile fields',
              'menu': 'menu fields', 'itemFields': 'item fields', 'names': 'name or club fields', 'unreferenced': 'unreferenced rows',
              'rawOnly': 'archived only', 'unmappedMessages': 'unmapped messages'}
     for key, title in sections:

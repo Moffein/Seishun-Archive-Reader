@@ -28,7 +28,7 @@ GROUPS = {
         'band_stories.py',
         'community_updates_test.py', 'decagrammaton_import.py', 'english_profile_references.py', 'event_lobbies.py',
         'excel_replacement.py', 'fan_archives.py', 'fan_baseline_test.py', 'fan_compiling.py', 'fan_dialogs.py', 'fan_files.py',
-        'fan_imports.py', 'fan_matching.py', 'fan_references.py', 'fan_students.py', 'frulink.py', 'import_diagnostics.py',
+        'fan_imports.py', 'fan_matching.py', 'fan_references.py', 'fan_students.py', 'fan_subtitles.py', 'frulink.py', 'import_diagnostics.py',
         'item_matching.py', 'label_matching.py', 'menu_music.py', 'momotalk_matching.py', 'msba_import.py', 'name_matching.py',
         'previews.py', 'profile_matching.py', 'scene_layers.py', 'scenario_matching.py', 'student_lines.py', 'student_voices.py',
         'students.py', 'test_flatbuffer.py', 'test_setup.py',

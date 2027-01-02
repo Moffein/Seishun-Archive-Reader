@@ -6,6 +6,7 @@ from fan_translations.localized_fields import signed
 
 CATALOG = Path('Assets/scenes/students.json')
 LINES = Path('Assets/scenes/student-lines.json')  # From student_lines.py.
+RECAP = Path('Assets/scenes/student-voices.json')  # From student_voices.py.
 # The catalog has a shorter name for this field of the game.
 RENAMED = {'ClubNameForGacha': 'Club'}
 
@@ -19,6 +20,13 @@ def spoken_lines():
     lines = read_json(LINES) if LINES.is_file() else {}
     return {part['id']: part['text'] for lobbies in lines.values() for group in lobbies.values()
             for line in group for part in line['parts'] if 'id' in part}
+
+
+def recap_lines():
+    """The lines of the Voice Recap by subtitle ID, which has _ where the rows above have -."""
+    recap = read_json(RECAP)['students'] if RECAP.is_file() else {}
+    return {part['id']: part['text'] for tabs in recap.values() for tab in tabs.values()
+            for line in tab for part in line['parts'] if 'id' in part}
 
 
 def unique_items(data):

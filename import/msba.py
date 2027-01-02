@@ -17,12 +17,13 @@ import fan_labels
 import fan_momotalk
 import fan_names
 import fan_profiles
+import fan_subtitles
 from fan_translations.archives import FORMAT, source_info, source_tables
 from fan_translations.files import save_index, write_json, write_table
 from fan_translations.models import MSBA, OFFICIAL
 from fan_translations.paths import IMPORTS, PACKS, ROOT, any_case, valid_pack_id
 from fan_translations.scenario_rows import add_checksum, has_text, row_key
-from fan_translations.tables import CHAT, SCENARIO as SCRIPT, SPOKEN, localized
+from fan_translations.tables import CHAT, SCENARIO as SCRIPT, SPOKEN, SUBTITLES, localized
 from flatbuffer import rows
 from scenario_matching import INDEX
 
@@ -213,6 +214,10 @@ def install(source, pack_id='msba', name=None, language='ru', fallback='en', ref
             dialogs = fan_dialogs.archive_index(archive, source=MSBA)
             if dialogs:
                 save_index(refs / fan_dialogs.INDEX, dialogs)
+        if archive and not counts.keys().isdisjoint(SUBTITLES):
+            subtitles = fan_subtitles.archive_index(archive, source=MSBA)
+            if subtitles:
+                save_index(refs / fan_subtitles.INDEX, subtitles)
         if SCRIPT not in counts:
             raise ValueError('Missing ScenarioScript table')
         write_json(refs / 'conversion.json', report)

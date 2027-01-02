@@ -12,7 +12,7 @@ import zipfile
 
 from fan_translations.archives import FORMAT, table_name
 from fan_translations.models import EXCELDB
-from fan_translations.tables import CHAT, DIALOG, IDENTITY, PROFILE, SCENARIO, SPOKEN, reference
+from fan_translations.tables import CHAT, DIALOG, IDENTITY, PROFILE, SCENARIO, SPOKEN, SUBTITLES, reference
 from flatbuffer import FlatRow, rows
 
 
@@ -86,8 +86,8 @@ def build(source, target):
             if source.is_dir():
                 kind = 'Global reference'
                 tables = []
-                for name in (SCENARIO, CHAT, PROFILE, 'Localize', *IDENTITY, SPOKEN):
-                    if name in ('Localize', *IDENTITY, SPOKEN) and not (source / (name + '.bin')).exists():
+                for name in (SCENARIO, CHAT, PROFILE, 'Localize', *IDENTITY, SPOKEN, *SUBTITLES):
+                    if name in ('Localize', *IDENTITY, SPOKEN, *SUBTITLES) and not (source / (name + '.bin')).exists():
                         continue
                     stats = dict(name=name)
                     records = rows(source / (name + '.bin'))

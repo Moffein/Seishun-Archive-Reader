@@ -12,12 +12,12 @@ import sqlcipher3
 import xxhash
 
 from extract import out, save_table
-from fan_translations.tables import SPOKEN, localized
+from fan_translations.tables import SPOKEN, SUBTITLES, localized
 from story_labels import write_catalog
 from student_lines import RELEASED, export_voices, read_rows, voice_files
 
 EVENT = SPOKEN + 'Event'
-DIALOG_TEXT, VOICE_TEXT = 'CharacterDialogSubtitle', 'CharacterVoiceSubtitle'
+DIALOG_TEXT, VOICE_TEXT = SUBTITLES
 # The names of these labels are not known, only their IDs. They follow each other in the table.
 LABELS = {'Voice Recap': 1991687048, 'Normal': 91306560, 'Event': 2157014691, 'Combat': 570659303,
           'Basic Info': 1509881002}
@@ -129,7 +129,7 @@ def export(db, students):
             count += len(lines[tab])
     write_catalog(out / 'scenes' / 'student-voices.json', dict(
         ui={name: key for name, key in LABELS.items() if key in labels}, labels=labels, students=recap))
-    for table in (DIALOG_TEXT, VOICE_TEXT):  # For fan translations.
+    for table in SUBTITLES:  # For fan translations.
         save_table(db, table)
     untitled = len(titles - labels.keys())
     print(f"Voice Recap: {count} lines for {len(recap)} students, voices {sum('jp' in x for x in found.values())} JP and "

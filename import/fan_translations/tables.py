@@ -11,6 +11,7 @@ SCENARIO = 'ScenarioScript'
 CHAT = 'AcademyMessanger'
 PROFILE = 'LocalizeCharProfile'
 SPOKEN = 'CharacterDialog'  # What students say outside of stories.
+SUBTITLES = ('CharacterDialogSubtitle', 'CharacterVoiceSubtitle')  # What the Voice Recap shows for it.
 # Tables that identify speakers and students.
 IDENTITY = ('Character', 'ScenarioCharacterName', 'LocalizeEtc')
 DIALOG = {

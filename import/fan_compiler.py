@@ -20,6 +20,7 @@ import fan_labels
 import fan_momotalk
 import fan_names
 import fan_students
+import fan_subtitles
 from fan_translations.files import read_json, replace_json, replacing, write_json
 from fan_translations.models import DECAGRAMMATON, EXCELDB, MSBA, ScenarioReferences
 from fan_translations.pack_files import read_pack
@@ -85,15 +86,16 @@ def match_pack(pack, report):
         # so apply no replacement before every matcher has run.
         catalog = fan_students.catalog()
         items, unique = fan_items.overlays(*context, fan_students.unique_items(catalog))
-        spoken = fan_students.spoken_lines()
+        spoken, recap = fan_students.spoken_lines(), fan_students.recap_lines()
         lines = fan_dialogs.overlays(pack.folder, pack.manifest, japanese, report, spoken)
+        lines |= fan_subtitles.overlays(pack.folder, pack.manifest, japanese, report, recap)
         replaced = fan_labels.verify(*context, ui_keys.resolve_installed)
         replaced |= fan_names.verify(*context)
         replaced |= fan_momotalk.overlays(pack.folder, japanese, report, pack.manifest, pack.groups)
     except (EOFError, KeyError, zlib.error, zipfile.BadZipFile) as error:
         raise ValueError(f'Invalid translation reference: {error}') from error
     menus.pop('descriptions', None)  # Used by the items only.
-    students = fan_students.overlay(catalog, replaced.pop('profiles'), unique, spoken, lines,
+    students = fan_students.overlay(catalog, replaced.pop('profiles'), unique, spoken | recap, lines,
                                     pack.settings['fallback'])
     return MatchedPack(groups, menus | replaced, items, students, references)
 
@@ -109,7 +111,8 @@ def add_results(report, compiled, items, students):
                                  for line in scene['lines'].values())
     report['valentineItems'] = len(items)
     report['studentTexts'] = sum(len(texts) for name in ('profiles', 'items') for texts in students[name].values())
-    report['lobbyLines'] = len(students['lines'])
+    report['recapLines'] = sum('_' in key for key in students['lines'])  # Only IDs of subtitles have one.
+    report['lobbyLines'] = len(students['lines']) - report['recapLines']
     report['compiledEntries'] = len(overlay.get('entries', {}))
     report['compiledLabels'] = len(overlay.get('labels', {}))
     report['rejectedLabels'] = compiled.rejected_labels
