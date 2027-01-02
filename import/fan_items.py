@@ -1,4 +1,4 @@
-"""Verify LocalizeEtc fields before binding them to reward items."""
+"""Verify LocalizeEtc fields before binding them to reward items and Unique Items."""
 from pathlib import Path
 
 from fan_translations.files import read_json, read_table, save_index
@@ -79,7 +79,7 @@ def verify(pack, manifest, menus, japanese, report, targets):
     return result
 
 
-def rewards(pack, manifest, menus, japanese, report, scenes=Path('Assets/scenes')):
+def reward_targets(scenes):
     """Bind each reward to its own localization ID, even when artwork is shared."""
     meetups = scenes / 'valentines.json'
     catalog = scenes / 'items.json'
@@ -89,15 +89,18 @@ def rewards(pack, manifest, menus, japanese, report, scenes=Path('Assets/scenes'
     items = {}
     if catalog.is_file() and any('localizeId' not in row for row in records.values()):
         items = read_json(catalog)['items']
-    targets = {str(row['item']): row.get('localizeId', items.get(str(row['item']), {}).get('localizeId'))
-               for row in records.values() if row.get('item') is not None}
-    verified = verify(pack, manifest, menus, japanese, report, set(targets.values()) - {None})
-    result = {}
-    for item, key in targets.items():
-        values = {}
-        for field, table in verified.items():
-            if text := table.get(key):
-                values[FIELDS[field].lower()] = text
-        if values:
-            result[item] = values
-    return result
+    return {str(row['item']): row.get('localizeId', items.get(str(row['item']), {}).get('localizeId'))
+            for row in records.values() if row.get('item') is not None}
+
+
+def overlays(pack, manifest, menus, japanese, report, unique=(), scenes=Path('Assets/scenes')):
+    """Return the text of rewards by item, and of Unique Items by localization ID."""
+    rewards = reward_targets(scenes)
+    verified = verify(pack, manifest, menus, japanese, report, ({*rewards.values()} - {None}).union(unique))
+
+    def texts(targets):
+        found = {name: {FIELDS[field].lower(): text for field, table in verified.items() if (text := table.get(key))}
+                 for name, key in targets}
+        return {name: values for name, values in found.items() if values}
+
+    return texts(rewards.items()), texts((key, key) for key in unique)

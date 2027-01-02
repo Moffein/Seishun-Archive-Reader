@@ -56,6 +56,14 @@ try
     for (int y = 32; y < 64; y++)
         for (int x = 32; x < 64; x++)
             Check(alpha[Pixel(x, y) + 3] == 128, $"Shared triangle edge has an alpha seam at {x},{y}");
+    // A sheet stored at half the size that its atlas states looks the same as one that covers the full coordinates.
+    Model("half", [0, 1, 2, 0, 2, 3]);
+    Sheet("half", gradient);
+    File.WriteAllText(Path.Join(folder, "half.atlas"), "half.png\nsize: 4, 4\nfilter: Linear, Linear\n");
+    var half = Decode(renderer.Render("half", "01", 832), 1024, 832);
+    // The same coordinates now only reach over the first, red pixel and half the way to the blue one.
+    Check(half[Pixel(33, 33)] == 255 && half[Pixel(62, 33) + 2] is > 100 and < 140,
+        "Texture coordinates must follow the size stated in the atlas");
     var outline = Decode(renderer.Render("outline", "01", 832), 1024, 832);
     Check(outline[middle] == 255 && outline[middle + 1] == 0 && Math.Abs(outline[middle + 3] - 120) <= 2,
         "Transparent texture padding must not darken or tint the outline");

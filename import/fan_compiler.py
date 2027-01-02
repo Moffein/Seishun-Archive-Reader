@@ -18,6 +18,7 @@ import fan_items
 import fan_labels
 import fan_momotalk
 import fan_names
+import fan_students
 from fan_translations.files import read_json, replace_json, replacing, write_json
 from fan_translations.models import DECAGRAMMATON, EXCELDB, MSBA, ScenarioReferences
 from fan_translations.pack_files import read_pack
@@ -32,6 +33,7 @@ class MatchedPack(NamedTuple):
     groups: dict
     menus: dict
     items: dict
+    students: dict
     references: ScenarioReferences | None  # Saved only after the pack has compiled.
 
 
@@ -80,17 +82,19 @@ def match_pack(pack, report):
         context = (pack.folder, pack.manifest, menus, japanese, report)
         # Names feed two matchers with different rules. Both need the original IDs,
         # so apply no replacement before every matcher has run.
-        items = fan_items.rewards(*context)
+        catalog = fan_students.catalog()
+        items, unique = fan_items.overlays(*context, fan_students.unique_items(catalog))
         replaced = fan_labels.verify(*context, ui_keys.resolve_installed)
         replaced |= fan_names.verify(*context)
         replaced |= fan_momotalk.overlays(pack.folder, japanese, report, pack.manifest, pack.groups)
     except (EOFError, KeyError, zlib.error, zipfile.BadZipFile) as error:
         raise ValueError(f'Invalid translation reference: {error}') from error
     menus.pop('descriptions', None)  # Used by the items only.
-    return MatchedPack(groups, menus | replaced, items, references)
+    students = fan_students.overlay(catalog, replaced.pop('profiles'), unique, pack.settings['fallback'])
+    return MatchedPack(groups, menus | replaced, items, students, references)
 
 
-def add_results(report, compiled, items):
+def add_results(report, compiled, items, students):
     overlay = compiled.overlay
     report['rejectedMessages'] = compiled.rejected_messages
     report['compiledMessages'] = sum(len(chat['lines']) for chat in overlay.get('chats', {}).values())
@@ -98,6 +102,7 @@ def add_results(report, compiled, items):
     report['compiledText'] = sum(bool(line.get('text')) for scene in overlay['scenes'].values()
                                  for line in scene['lines'].values())
     report['valentineItems'] = len(items)
+    report['studentTexts'] = sum(len(texts) for table in students.values() for texts in table.values())
     report['compiledEntries'] = len(overlay.get('entries', {}))
     report['compiledLabels'] = len(overlay.get('labels', {}))
     report['rejectedLabels'] = compiled.rejected_labels
@@ -131,10 +136,10 @@ def compile_pack(folder, folders=None, signature=None, cache=CACHE):
                                         **matched.menus), Path(temp))
         if pack.headings:
             compiled.overlay.setdefault('labels', {}).update(pack.headings)
-        add_results(report, compiled, matched.items)
+        add_results(report, compiled, matched.items, matched.students)
         summary = fan_diagnostics.summarize(report)
         label = (folders or {}).get((pack.source, folder.name), folder.name)
         publish(folder.name, dict(pack.settings, importFolder=label, items=matched.items,
-                                  librarySignature=signature, **compiled.overlay),
+                                  students=matched.students, librarySignature=signature, **compiled.overlay),
                 dict(summary=summary, **report), matched.references, cache, Path(temp) / 'cache.json')
     return summary, dependencies(matched.groups, matched.menus, compiled.overlay)

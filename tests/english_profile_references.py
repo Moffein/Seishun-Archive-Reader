@@ -36,7 +36,7 @@ class EnglishProfiles(unittest.TestCase):
         index = momo.japanese_index(self.refs)
         self.assertEqual(index['7-PersonalName'][1], {'ja': momo.fingerprint('JP'), 'en': momo.fingerprint('EN')})
         self.assertEqual(set(index['7-StatusMessage'][1]), {'ja'})
-        self.assertNotIn('7-WeaponDesc', index)
+        self.assertEqual(index['7-WeaponDesc'][1], {'ja': momo.fingerprint('Info'), 'en': momo.fingerprint('Details')})
         self.assertEqual(json.loads(self.target.read_bytes())[momo.PROFILE]['7-WeaponDescJp'], 'Details')
 
     def test_upgrade(self):

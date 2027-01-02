@@ -349,10 +349,11 @@ Native packs can contain MomoTalk text alone. Use UTF-8 TOML with a
 - `AcademyMessangerExcel/<student>.toml` uses group-message keys. Both numbers
   are unsigned IDs from the raw table, independent of the chat display index.
 - LocalizeCharProfileExcel.toml uses student-StatusMessage and student-PersonalName.
+  [Student Info](#student-info) reads more fields from the same file.
   LocalizeEtcExcel.toml supplies the display name including the outfit.
 - LocalizeExcel.toml supplies relationship titles via AcademyFavorSchedule.
 
-The importer checks messages, personal names and statuses against official
+The importer checks messages, personal names, statuses and the other profile fields against official
 source text independently. A matching ID needs at least one unchanged nonblank
 source language. A changed message ID needs two unique languages pointing to
 one destination. Conflicts and duplicate destinations fall back. Global messages
@@ -488,6 +489,33 @@ translate any of them. Everything else stays official. A native pack can supply
 `<id>-Text` in `LocalizeExcel.toml` for the IDs under `labels` in
 `Assets/scenes/frulink.json`. Line breaks are kept, and markup is shown as plain text.
 Pictures in posts follow the pack's official fallback language.
+
+### Student Info
+
+The Student Info popup of MomoTalk uses the same profile table. A native pack can supply these
+fields as `<student>-<field>` in `LocalizeCharProfileExcel.toml`.
+
+- FullName, ClubNameForGacha, SchoolYear, CharacterAge, Birthday, Height and Hobby
+- WeaponName and WeaponDesc for the exclusive weapon
+- ProfileIntroduction for the introduction
+
+Use the student ID including the outfit. A few students have a second profile for after a certain
+story, under an ID of its own. The IDs are the keys of `profiles` in `Assets/scenes/students.json`.
+CharHeight, the game's own name for Height, works as well.
+
+Unique Items use `<id>-Name` and `<id>-Description` in `LocalizeEtcExcel.toml`, with the item's `id` in the
+same file. Headings and school names use `<id>-Text` in `LocalizeExcel.toml` for the IDs under `labels`.
+The names of designers, illustrators and voice actors stay official.
+
+Each field is checked and falls back by itself, like statuses. Fields equal to the official text of
+the fallback language are left out of the cache. The report counts the rest as studentTexts and lists
+fields without a match in unmatchedProfiles, unless the student is not in the game yet.
+
+Packs from before this popup have no saved references for these fields. ExcelDB packs need
+`Imports/<id>.zip` once more to add them. MSBA packs start from the installed extract, which cannot
+detect earlier changes, even if they were converted with a reference ZIP. Convert those again for
+stronger evidence. Saved references for messages, statuses and names are kept. ExcelDB packs
+include ClubNameForGacha only when converted again.
 
 ### Library descriptions, Field Missions and Valentine rewards
 

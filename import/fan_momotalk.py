@@ -55,7 +55,10 @@ def save_reference(base, pack, language):
 
 
 INDEX = 'momotalk-v1.json.gz'
-FIELDS = {'StatusMessage': (2, 1), 'PersonalName': (14, 4)}
+# Student Info shows these. The profile in MomoTalk shows the two others.
+STUDENT_FIELDS = ('FullName', 'ClubNameForGacha', 'SchoolYear', 'CharacterAge', 'Birthday', 'Height', 'Hobby',
+                  'WeaponName', 'WeaponDesc', 'ProfileIntroduction')
+FIELDS = ('StatusMessage', 'PersonalName', *STUDENT_FIELDS)
 
 
 def add(index, key, kind, texts, exclude=None):
@@ -68,14 +71,23 @@ def save(folder, index):
     save_index(folder / INDEX, index)
 
 
+def profile_field(key):
+    """The game's own name of one field differs from the one that the tables are read with."""
+    field = key.partition('-')[2]
+    return 'Height' if field == 'CharHeight' else field
+
+
 def installed():
     index = {}
     for row in rows(Path('.import/AcademyMessanger.bin')):
         key = f'{row.uint32(3)}-{row.uint32(1)}-{row.uint32(2)}'
         add(index, key, row.int32(4), tables.localized(row, 13))
     for row in rows(Path('.import/LocalizeCharProfile.bin')):
-        for field, (slot, stride) in FIELDS.items():
-            add(index, f'{row.uint32(1)}-{field}', field, tables.localized(row, slot, stride))
+        # These two have kept their place in every known layout.
+        values = dict(StatusMessage=tables.localized(row, 2), PersonalName=tables.localized(row, 14, 4))
+        values |= tables.fields(tables.PROFILE, row) or {}
+        for field in values.keys() & set(FIELDS):
+            add(index, f'{row.uint32(1)}-{field}', field, values[field])
     return index
 
 
@@ -111,10 +123,10 @@ def japanese_index(folder):
             for key, text in sources.get(table_name, {}).items():
                 field = None
                 if table_name == PROFILE:
-                    key = key.removesuffix('Jp')
-                    field = key.partition('-')[2]
+                    field = profile_field(key.removesuffix('Jp'))
                     if field not in FIELDS:
                         continue
+                    key = key.partition('-')[0] + '-' + field
                 if text.strip():
                     index.setdefault(key, [field, {}])[1][lang] = fingerprint(text)
     return index
@@ -137,9 +149,8 @@ def read_edits(folder, japanese):
     paths = (folder / PROFILE).glob('*.toml') if japanese else [folder / (PROFILE + '.toml')]
     for path in paths:
         for key, value in read_table(path).items():
-            number, _, field = key.partition('-')
-            if japanese:
-                field = field.removesuffix('Jp')
+            number = key.partition('-')[0]
+            field = profile_field(key.removesuffix('Jp') if japanese else key)
             if field not in FIELDS or not value.strip():
                 continue
             if not re.fullmatch('[0-9]{1,10}', number):
@@ -222,6 +233,22 @@ def native_index(pack, edits, current):
     return index
 
 
+def add_fields(folder, index, edits, current, manifest, report):
+    """Complete an index from before Student Info. What is already saved stays as it is."""
+    known = {key.partition('-')[2] for key in index}
+    if known.issuperset(STUDENT_FIELDS) or not any(key.partition('-')[2] in STUDENT_FIELDS for key in edits):
+        return index
+    if manifest['source'] == EXCELDB:
+        source = rebuild(folder, INDEX, manifest, archive_index, report, 'missingProfileReference') or {}
+    else:
+        source = current
+    added = {key: row for key, row in source.items() if key.partition('-')[2] in STUDENT_FIELDS}
+    if added:
+        index = added | index
+        save(folder / 'Reference', index)
+    return index
+
+
 def unavailable_tails(current, edits, matches, groups):
     """Infer missing relationship chats for diagnostics only, after all ID recovery."""
     if not groups:
@@ -268,7 +295,7 @@ def unavailable_tails(current, edits, matches, groups):
 
 def overlays(folder, japanese, report, manifest=None, groups=None):
     edits = read_edits(folder / 'Reference/TL-TEXT' if japanese else folder, japanese)
-    result = dict(messages={}, statuses={}, personal={})
+    result = dict(messages={}, statuses={}, personal={}, profiles={})
     pending = report['unmatchedMessages'] = []
     if not edits:
         return result
@@ -287,6 +314,7 @@ def overlays(folder, japanese, report, manifest=None, groups=None):
             originals = current
             save(refs, originals)
             print(f'{folder.name}: saved initial MomoTalk references from installed tables')
+        originals = add_fields(folder, originals, edits, current, manifest, report)
 
     profiles = {key for key in edits if key.partition('-')[2] in FIELDS}
     messages = (key for key in edits if key not in profiles)
@@ -306,12 +334,17 @@ def overlays(folder, japanese, report, manifest=None, groups=None):
         dest = matches.get(key)
         if rest in FIELDS:
             if not dest:
-                report.setdefault('unmatchedProfiles', []).append(key)
+                # Japanese sources describe many students who are not out yet.
+                if rest not in STUDENT_FIELDS or key in current:
+                    report.setdefault('unmatchedProfiles', []).append(key)
+                continue
+            if dest != key:
+                report.setdefault('movedProfiles', {})[key] = dest
+            number = int(dest.partition('-')[0])
+            if rest in STUDENT_FIELDS:
+                result['profiles'].setdefault(number, {})[rest] = value
             else:
-                field = 'statuses' if rest == 'StatusMessage' else 'personal'
-                if dest != key:
-                    report.setdefault('movedProfiles', {})[key] = dest
-                result[field][int(dest.partition('-')[0])] = value
+                result['statuses' if rest == 'StatusMessage' else 'personal'][number] = value
         elif not dest:
             pending.append(f'{student}/{key if japanese else rest}')
             if student not in students or key in unavailable:

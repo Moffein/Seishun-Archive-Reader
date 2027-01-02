@@ -22,6 +22,7 @@ const files = {
   'fan/demo/library': {
     entries: { sample: { title: 'Fan title', volumeDescription: 'Volume', chapterDescription: 'Chapter' }, t1: { book: 'Student (Dress)', momoStatus: 'Status' } },
     items: { 42: { name: 'Fan chocolate' }, 43: { description: 'Fan description' } },
+    students: { profiles: { 7: { Hobby: 'Fan hobby' } }, items: { 46: { name: 'Fan item' } } },
     labels: {
       'Relationship Event': 'Событие отношений',
       "To {0}'s Relationship Story": 'К истории отношений {0}',
@@ -66,6 +67,12 @@ async function test() {
   assert.equal(reader.valentineItem({ item: 43, text }).description, 'Fan description')
   assert.deepEqual((await reader.scene(11)).map(row => row.text),
     ['[s16]First[s15]Second', '[s15]A[s16]B', '[s15]A[s16]B'])
+  const hobby = { ja: '昼寝', en: 'Naps' }
+  assert.equal(reader.student('profiles', 7, 'Hobby', hobby), 'Fan hobby')
+  assert.equal(reader.student('profiles', 8, 'Hobby', hobby), '昼寝')
+  assert.equal(reader.student('items', 46, 'name', hobby), 'Fan item')
+  assert.equal(reader.student('items', 46, 'description', { en: 'Original' }), 'Original')
+  assert.equal(reader.student('items', 46, 'description', undefined), undefined)
   const rows = await reader.scene(10)
   assert.deepEqual(rows, [{ text: 'Edited', branch: 3, name: 'New speaker' },
     { text: 'Fallback', club: 'Club' }, { text: '[s1]First' }])
@@ -82,6 +89,7 @@ async function test() {
   assert.equal(reader.ui('field.42'), '目標')
   assert.equal(reader.ui('field.42.description'), undefined)
   assert.equal(reader.valentineItem({ item: 42, text }).name, 'Japanese')
+  assert.equal(reader.student('profiles', 7, 'Hobby', hobby), '昼寝')
   pack = ''
   await reader.loadLibrary()
   assert.equal(reader.episode({ id: 'sample', title: 'Original' }, 'title'), 'Original')

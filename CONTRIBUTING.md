@@ -11,6 +11,9 @@ Use episode IDs, reproduction steps and redacted errors. Report sensitive
 material privately to the maintainer via a contact listed on their GitHub
 profile or use GitHub's private reporting options where available.
 
+Do not link to keys or explain where to find them. Forks are welcome and
+should follow these same rules.
+
 ## Before publishing
 
 1. Inspect staged changes and every new file, including fixtures, metadata
@@ -25,6 +28,3 @@ profile or use GitHub's private reporting options where available.
    possible secrets. Do not publish if the rights to included material are unclear.
 
 For translation tests see [the testing guide](tests/README.md).
-
-Do not link to keys or explain where to find them. Forks are welcome and
-should follow these same rules.

@@ -37,6 +37,7 @@ function showChatProfile(ep) {
   const birthday = labelFor(ep, 'birthday')
   $('birthdayText').textContent = birthday || ''
   $('profileBirthday').hidden = !birthday
+  showStudentButton(ep)
 }
 
 // Follow the same reply branch for the sidebar and the open conversation.

@@ -73,6 +73,6 @@ def catalog_keys(path, prefix, current):
 
 def resolve_installed(current):
     keys = resolve(json.loads(CONFIG.read_text('utf8'))['game'], current)
-    for name in ('band', 'frulink'):
+    for name in ('band', 'frulink', 'students'):
         keys.update(catalog_keys(Path(f'Assets/scenes/{name}.json'), name, current))
     return keys

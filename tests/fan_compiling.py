@@ -175,14 +175,14 @@ class Compiling(Workspace):
             rejected={'11000': [2]}, rejectedMessages=['7-5-6'], rejectedLabels={'B': 1})
         self.start()
         cache = json.loads((packs.CACHE / 'excel.json').read_text('utf8'))
-        self.assertEqual(set(cache), {'id', 'name', 'language', 'fallback', 'importFolder', 'items',
+        self.assertEqual(set(cache), {'id', 'name', 'language', 'fallback', 'importFolder', 'items', 'students',
                                       'librarySignature', 'scenes', 'chats', 'entries', 'labels'})
         report = self.report('excel')
         self.assertEqual(set(report), {
             'summary', 'matched', 'unresolved', 'rawOnly', 'conflicts', 'excludedMenu', 'unmatchedMessages',
-            'rejectedMessages', 'compiledMessages', 'rejected', 'compiledText', 'valentineItems',
+            'rejectedMessages', 'compiledMessages', 'rejected', 'compiledText', 'valentineItems', 'studentTexts',
             'compiledEntries', 'compiledLabels', 'rejectedLabels'})
-        self.assertEqual(report['summary']['compiled'], dict(story=1, messages=1, entries=1, labels=1, items=1))
+        self.assertEqual(report['summary']['compiled'], dict(story=1, messages=1, entries=1, labels=1, items=1, students=0))
         self.assertEqual(report['summary']['rejected'], dict(story=1, messages=1, templates=1))
 
     def test_code_changes_rebuild_every_pack(self):

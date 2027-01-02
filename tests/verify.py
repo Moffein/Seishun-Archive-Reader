@@ -95,6 +95,17 @@ if (assets/'scenes/frulink.json').is_file():
 if (assets/'scenes/event-lobbies.json').is_file():
     for picture in read('scenes/event-lobbies.json').values():
         require('covers',picture)
+if (assets/'scenes/students.json').is_file():
+    catalog=read('scenes/students.json')
+    for number,student in catalog['students'].items():
+        assert number in catalog['profiles'],number
+        assert str(student.get('school',catalog['ui']['Age'])) in catalog['labels'],number
+        require('cast',student['rig']+'.json')
+        for key in ('background','weapon','style'):
+            require('covers',student.get(key))
+        require('covers',student.get('item',{}).get('picture'))
+        if 'change' in student:
+            assert str(student['change']['profile']) in catalog['profiles'],number
 if (assets/'scenes/menu-music.json').is_file():
     for songs in read('scenes/menu-music.json').values():
         for song in songs.values():

@@ -7,6 +7,7 @@ from story_covers import covers
 from story_items import valentine_items
 from story_labels import ui_labels
 from story_voices import voices
+from students import student_info
 from ui_assets import story_background, story_event_titles
 
 
@@ -30,6 +31,8 @@ if __name__=='__main__':
         raise SystemExit(0 if frulink() else 1)
     if sys.argv[1:] == ['--event-lobbies']:
         raise SystemExit(0 if event_lobbies() else 1)
+    if sys.argv[1:] == ['--student-info']:
+        raise SystemExit(0 if student_info() else 1)
     if sys.argv[1:] == ['--event-titles']:
         raise SystemExit(0 if story_event_titles() else 1)
     voices()
@@ -37,3 +40,4 @@ if __name__=='__main__':
     menu_music()
     frulink()
     event_lobbies()
+    student_info()

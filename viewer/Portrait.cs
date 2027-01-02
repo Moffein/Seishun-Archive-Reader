@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 // Render the visible area at a resolution chosen for the display. Model and
 // texture coordinates stay in the game's original coordinate system.
@@ -7,7 +8,12 @@ sealed class Portrait(string folder, bool still = false)
 {
     record Layer(string Page, float[] Xy, float[] Uv, int[] Triangles, float Opacity, bool Add, string? Blend = null);
     record Model(Dictionary<string, int[]> Poses, Layer[] Layers);
-    record Sheet(byte[] Pixels, int Width, int Height);
+    record Sheet(byte[] Pixels, int Width, int Height)
+    {
+        // Pixels of this sheet for one of the page that the atlas describes.
+        public float AcrossScale { get; init; } = 1;
+        public float DownScale { get; init; } = 1;
+    }
     const string Lib = "libwebp";
     [DllImport(Lib)] public static extern int WebPGetDecoderVersion();
     [DllImport(Lib)] static extern IntPtr WebPDecodeRGBA(byte[] bytes, nuint len, out int w, out int h);
@@ -46,7 +52,17 @@ sealed class Portrait(string folder, bool still = false)
         var b = File.ReadAllBytes(Path.Combine(folder, page + ".webp"));
         var ptr = WebPDecodeRGBA(b, (nuint)b.Length, out int w, out int h);
         if (sheets.Count >= 3) sheets.Remove(sheets.Keys.First());
-        return sheets[page] = new(Copy(ptr, checked(w * h * 4)), w, h);
+        var (across, down) = Shrunk(page, w, h);
+        return sheets[page] = new(Copy(ptr, checked(w * h * 4)), w, h) { AcrossScale = across, DownScale = down };
+    }
+    // The game stores a few sheets at half the size that their atlas states. Texture coordinates are for the full size.
+    (float, float) Shrunk(string page, int width, int height)
+    {
+        var atlas = Path.Combine(folder, page + ".atlas");
+        if (!File.Exists(atlas)) return (1, 1);
+        var size = Regex.Match(File.ReadAllText(atlas), @"^size:\s*(\d+)\s*,\s*(\d+)", RegexOptions.Multiline);
+        if (!size.Success) return (1, 1);
+        return (width / float.Parse(size.Groups[1].Value), height / float.Parse(size.Groups[2].Value));
     }
     // Find the picture that a request stands for, and its bytes if it was drawn recently.
     (Model Rig, string Expression, int Height, string Key, byte[]? Drawn) Find(string model, string expression, int requestedHeight)
@@ -228,8 +244,8 @@ sealed class Portrait(string folder, bool still = false)
                 float e2 = (y0 - y1) * (x + .5f - x1) + (x1 - x0) * (y + .5f - y1);
                 if (!Covers(e0, x2 - x1, y2 - y1) || !Covers(e1, x0 - x2, y0 - y2) || !Covers(e2, x1 - x0, y1 - y0)) continue;
                 float u = e0 / det, v = e1 / det, w = e2 / det;
-                Sample(src, l.Uv[a] * u + l.Uv[b] * v + l.Uv[c] * w,
-                    l.Uv[a + 1] * u + l.Uv[b + 1] * v + l.Uv[c + 1] * w, light == null ? Plain : Linear, rgba);
+                Sample(src, (l.Uv[a] * u + l.Uv[b] * v + l.Uv[c] * w) * src.AcrossScale,
+                    (l.Uv[a + 1] * u + l.Uv[b + 1] * v + l.Uv[c + 1] * w) * src.DownScale, light == null ? Plain : Linear, rgba);
                 int to = (x + y * width) * 4;
                 float alpha = rgba[3] * l.Opacity;
                 if (alpha <= 0) continue;

@@ -151,6 +151,7 @@
     gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })
     if (!gl) throw new Error('WebGL 2 is required')
     gl.getExtension('EXT_color_buffer_float')
+    rigs = castRigs(canvas, gl)
     const surface = () => ({ texture: gl.createTexture(), frame: gl.createFramebuffer() })
     tools = {
       effects: liveFx.compile(gl),
@@ -244,81 +245,22 @@
     gl.uniform1i(program.at(name), unit)
   }
 
-  // Characters breathe, their halos float and they blink, as in the game: its clip Idle_01 under the one of the face, and
-  // Eye_Close over both. Until a character's files are here, and with this turned off, the page shows the still of it.
-  const castPath = '/cast/'
-  let moving = false
-  const models = new Map() // What is read from the files of a character: { atlas, data }, or { failed }.
+  // Characters that move, see rigs.js.
+  let rigs, moving = false
   const KEPT = 8 // Characters often come back.
   const portraitKey = img => img.dataset.slot + ':' + img.dataset.model
   const portraits = new Map()
-  let renderer, context
-
-  async function loadModel(name, model) {
-    const base = castPath + name
-    const [atlasFile, binary] = await Promise.all([fetch(base + '.atlas'), fetch(base + '.skel')])
-    if (!atlasFile.ok || !binary.ok) throw Error('Missing portrait data')
-    const atlas = new spine.TextureAtlas(await atlasFile.text())
-    const sheets = await Promise.all(atlas.pages.map(async page => {
-      const name = page.name.replace(/\.png$/i, '').toLowerCase()
-      if (!/^[a-z0-9_-]+$/.test(name)) throw Error('Invalid portrait sheet name')
-      const sheet = new Image()
-      sheet.src = castPath + name + '.webp'
-      await sheet.decode()
-      return sheet
-    }))
-    const reader = new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas))
-    const data = reader.readSkeletonData(new Uint8Array(await binary.arrayBuffer()))
-    if (models.get(name) !== model) return
-    context ??= new spine.ManagedWebGLRenderingContext(gl)
-    renderer ??= new spine.SceneRenderer(canvas, context)
-    // Like the stills: transparent parts of a sheet must not colour the edges.
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-    atlas.pages.forEach((page, i) => page.setTexture(new spine.GLTexture(context, sheets[i])))
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
-    Object.assign(model, { atlas, data })
-  }
-
-  function modelOf(name) {
-    let model = models.get(name)
-    if (model) models.delete(name)
-    else {
-      model = {}
-      loadModel(name, model).catch(error => {
-        model.failed = true
-        console.warn('Using still portrait for ' + name, error)
-      })
-    }
-    models.set(name, model)
-    return model
-  }
-
-  function forgetModels(keep, limit) {
-    for (const [name, model] of models) {
-      if (models.size <= limit) return
-      if (keep.has(name)) continue
-      models.delete(name)
-      model.atlas?.dispose()
-    }
-  }
-
-  // The stills show the middle of each clip. Starting there too, nobody jumps when the files arrive.
-  const middle = (clip, time) => clip.duration / 2 + time
-
   function animatePortrait(img, present) {
     const { model, face } = img.dataset
-    const files = modelOf(model)
+    const files = rigs.modelOf(model)
     if (!files.data || files.failed || !img.naturalWidth) return
     const key = portraitKey(img)
     let rig = portraits.get(key)
     if (!rig) {
       // Whoever changes places goes on moving.
       const [former] = [...portraits].find(([other, rig]) => rig.model === model && !present.has(other)) ?? []
-      rig = portraits.get(former) ?? {
-        model, start: aired, skeleton: new spine.Skeleton(files.data),
-        idle: files.data.findAnimation('Idle_01') ?? files.data.findAnimation('00'),
-        texture: gl.createTexture(), frame: gl.createFramebuffer(),
-      }
+      rig = portraits.get(former) ??
+        { ...rigs.create(model, aired), texture: gl.createTexture(), frame: gl.createFramebuffer() }
       portraits.delete(former)
       portraits.set(key, rig)
     }
@@ -338,32 +280,7 @@
         rig.width = width
         rig.height = height
       }
-      if (rig.face !== face) {
-        // Only the neutral face blinks, 01 or that of another outfit (S2_01).
-        const close = /^(S\d+_)?01$/.test(face) && files.data.findAnimation('Eye_Close_' + face)
-        rig.face = face
-        rig.since = aired
-        rig.expression = files.data.findAnimation(face) ?? files.data.findAnimation('01')
-        rig.blink = close && close.duration > 0 ? { clip: close, at: blinking(close.duration) } : null
-      }
-      gl.viewport(0, 0, width, height)
-      gl.clearColor(0, 0, 0, 0)
-      gl.clear(gl.COLOR_BUFFER_BIT)
-      const { skeleton, idle, expression, blink } = rig
-      const pose = (clip, time) =>
-        clip.apply(skeleton, -1, time, true, null, 1, spine.MixBlend.replace, spine.MixDirection.mixIn)
-      skeleton.setToSetupPose()
-      if (idle) pose(idle, middle(idle, aired - rig.start))
-      if (expression) pose(expression, middle(expression, aired - rig.since))
-      const shut = blink?.at(aired - rig.since)
-      if (shut != null) pose(blink.clip, shut)
-      skeleton.updateWorldTransform(spine.Physics.pose)
-      // Match Portrait.Render's 1664-unit crop, with the top in texture row zero.
-      renderer.camera.position.set(0, 832, 0)
-      renderer.camera.setViewport(1664 * width / height, -1664)
-      renderer.begin()
-      renderer.drawSkeleton(skeleton, true)
-      renderer.end()
+      rigs.draw(rig, face, aired, width, height, true)
       rig.time = aired
     } catch (error) {
       files.failed = true
@@ -381,7 +298,7 @@
   }
   const rigOf = (img) => {
     const rig = portraits.get(portraitKey(img))
-    return rig?.time !== undefined && rig.face === img.dataset.face && !models.get(rig.model)?.failed ? rig : null
+    return rig?.time !== undefined && rig.face === img.dataset.face && !rigs.models.get(rig.model)?.failed ? rig : null
   }
 
   function upload(image) {
@@ -550,10 +467,10 @@
     if (moving && options().idle)
       for (const img of images) {
         animatePortrait(img, present)
-        if (!models.get(img.dataset.model).failed) keep.add(portraitKey(img))
+        if (!rigs.models.get(img.dataset.model).failed) keep.add(portraitKey(img))
       }
     releasePortraits(keep)
-    forgetModels(new Set(images.map((img) => img.dataset.model)), KEPT)
+    rigs.forget(new Set(images.map((img) => img.dataset.model)), KEPT)
     moving = keep.size > 0
     // With nothing but characters to draw, they only have to lie over the page, all of them to keep their order.
     const alone = !active.length && !radio && !bursts.length,
@@ -682,7 +599,7 @@
     const stamp = ++ticket
     radio = speaking
     playing = !!settings
-    if (!playing) forgetModels(new Set(), 0)
+    if (!playing) rigs?.forget(new Set(), 0)
     moving = mayMove()
     if (names.length) available ??= await fetch('/live/weather.json')
       .then((r) => (r.ok ? r.json() : []))

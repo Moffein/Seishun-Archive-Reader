@@ -3,6 +3,8 @@ sealed record FanLine(string? Text, Subtitle? Timed, string? Name = null, string
 sealed record FanEntry(string? Book, string? Chapter, string? Title, string? MomoStatus,
     string? VolumeDescription, string? ChapterDescription);
 sealed record FanItem(string? Name, string? Description);
+// Text of the Student Info popup by student and by the item's localization ID.
+sealed record FanStudents(Dictionary<string, Dictionary<string, string>>? Profiles, Dictionary<string, FanItem>? Items);
 sealed class FanInput
 {
     public required Dictionary<long, Dictionary<int, string>> Groups { get; init; }
@@ -21,4 +23,4 @@ sealed record FanTypography(string? Font, double? DialogueScale, double? Caption
 sealed record FanPack(string Id, string Name, string Language, string Fallback,
     Dictionary<long, FanScene> Scenes, Dictionary<string, FanEntry>? Entries, Dictionary<string, FanScene>? Chats,
     Dictionary<string, string>? Labels, Dictionary<string, FanItem>? Items, FanTypography? Typography,
-    string? ImportFolder = null, Dictionary<string, string?>? LibrarySignature = null);
+    string? ImportFolder = null, Dictionary<string, string?>? LibrarySignature = null, FanStudents? Students = null);

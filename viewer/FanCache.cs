@@ -101,7 +101,7 @@ static class FanCache
                 {
                     Console.Error.WriteLine($"Ignoring unverified library translations for {pack.Id}. Using official text.");
                     // Dialogue and chats have independent per-file digest checks.
-                    pack = pack with { Entries = null, Labels = null, Items = null };
+                    pack = pack with { Entries = null, Labels = null, Items = null, Students = null };
                 }
                 packs.Add(pack.Id, pack);
             }

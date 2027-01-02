@@ -323,6 +323,7 @@ def arguments(argv):
     mode.add_argument('--menu-music-only', action='store_true', help='Add the event and minigame songs of the menu to an existing library')
     mode.add_argument('--event-lobbies-only', action='store_true', help='Add the event lobby backgrounds to an existing library')
     mode.add_argument('--frulink-only', action='store_true', help='Add the FruLink message board of Act 2 to an existing library')
+    mode.add_argument('--student-info-only', action='store_true', help='Add the Student Info of MomoTalk to an existing library')
     mode.add_argument('--videos-only', action='store_true', help='Import the videos again, to add or remove languages in an existing library')
     mode.add_argument('--live2d-only', action='store_true', help='Import the animated scenes and rebuild, keeping the existing library')
     mode.add_argument('--stills-only', action='store_true', help='Draw the still pictures of the animated scenes again, keeping the existing library')
@@ -356,7 +357,7 @@ def install(args):
     if args.battles_only and not (ROOT/'Assets/library.json').is_file():
         raise ValueError('--battles-only requires an existing imported story library. Run the normal installer first.')
     # Small additions, each with an option of the same name in extras.py.
-    extra = next((name for name in ('band', 'menu-music', 'frulink', 'event-lobbies')
+    extra = next((name for name in ('band', 'menu-music', 'frulink', 'event-lobbies', 'student-info')
                   if getattr(args, name.replace('-', '_')+'_only')), None)
     if extra and not (ROOT/'Assets/library.json').is_file():
         raise ValueError(f'--{extra}-only requires an existing imported story library. Run the normal installer first.')

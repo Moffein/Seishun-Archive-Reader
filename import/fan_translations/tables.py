@@ -53,12 +53,8 @@ def reference(name, row, positions):
         return dict(group=row.int64(1), message=row.int32(2), student=row.int32(3),
                     type=row.int32(4), text=localized(row, 13))
     if name == PROFILE:
-        # Additional profile fields shifted weapon slots in newer Global builds.
-        start = {96: 77, 102: 83}.get(row.count)
-        if start:
-            return dict(student=row.int64(1), StatusMessage=localized(row, 2),
-                        PersonalName=localized(row, 14, 4), WeaponName=localized(row, start, 2),
-                        WeaponDesc=localized(row, start + 1, 2))
+        if values := fields(name, row):
+            return dict(student=row.int64(1), **values)
     if name in DIALOG:
         start, widths = DIALOG[name]
         if row.count in widths:
@@ -78,10 +74,12 @@ def fields(name, row):
     if name == 'ScenarioCharacterName' and row.count in (12, 13, 14, 15):
         return {'Name': localized(row, 3, 2), 'Club': localized(row, 4, 2)}
     if name == PROFILE and row.count in (96, 102):
+        # Newer Global builds have additional name fields before these.
         shift = row.count - 96
         return {
             'StatusMessage': localized(row, 2), 'FullName': localized(row, 7),
             'FamilyName': localized(row, 12, 4), 'PersonalName': localized(row, 14, 4),
+            'ClubNameForGacha': localized(row, 27 + shift),
             'SchoolYear': localized(row, 32 + shift), 'CharacterAge': localized(row, 37 + shift),
             'Birthday': localized(row, 43 + shift), 'Height': localized(row, 48 + shift),
             'Hobby': localized(row, 72 + shift), 'WeaponName': localized(row, 77 + shift, 2),

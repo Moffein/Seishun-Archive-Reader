@@ -53,7 +53,7 @@ sealed class FanEndpoints(string assets, Dictionary<string, FanPack> fanPacks)
         var menu = Regex.Match(path, @"^/fan/([a-z0-9_-]+)/library\.json$");
         if (menu.Success && fanPacks.TryGetValue(menu.Groups[1].Value, out var selectedPack))
         {
-            await response.WriteAsJsonAsync(new { selectedPack.Entries, selectedPack.Labels, selectedPack.Items });
+            await response.WriteAsJsonAsync(new { selectedPack.Entries, selectedPack.Labels, selectedPack.Items, selectedPack.Students });
             return;
         }
         var match = Regex.Match(path, @"\A/fan/([a-z0-9_-]+)/(t?[0-9]+)\.json\z");

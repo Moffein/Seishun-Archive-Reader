@@ -11,7 +11,7 @@ COMMANDS = ('excel_replacement', 'msba', 'translation_packs', 'translation_sourc
 MODULES = COMMANDS + ('community_updates', 'decagrammaton', 'decagrammaton_alignment',
                       'decagrammaton_normalization', 'decagrammaton_references',
                       'fan_cache', 'fan_compiler', 'fan_diagnostics', 'fan_items', 'fan_labels',
-                      'fan_momotalk', 'fan_names', 'fan_profiles', 'scenario_matching', 'ui_keys')
+                      'fan_momotalk', 'fan_names', 'fan_profiles', 'fan_students', 'scenario_matching', 'ui_keys')
 
 
 def names(path):

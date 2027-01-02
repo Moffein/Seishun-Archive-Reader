@@ -20,7 +20,7 @@ def summarize(report):
     return {
         'compiled': dict(story=report['compiledText'], messages=report['compiledMessages'],
                          entries=report['compiledEntries'], labels=report['compiledLabels'],
-                         items=report['valentineItems']),
+                         items=report['valentineItems'], students=report['studentTexts']),
         'unavailable': nonzero(groups=count('absentGroups'),
                                rows=sum(report.get('absentGroups', {}).values()),
                                messages=count('absentMessages')),
@@ -45,7 +45,7 @@ def display(slug, summary):
     sections = [('compiled', 'Compiled'), ('remapped', 'Remapped'),
                 ('unavailable', 'Absent from this extract'), ('unmatched', 'Unmatched'),
                 ('rejected', 'Rejected'), ('conversion', 'Source conversion')]
-    names = {'story': 'story lines', 'entries': 'library entries', 'items': 'item records',
+    names = {'story': 'story lines', 'entries': 'library entries', 'items': 'item records', 'students': 'student texts',
              'rows': 'source rows', 'templates': 'UI templates', 'profiles': 'profile fields',
              'menu': 'menu fields', 'itemFields': 'item fields', 'names': 'name or club fields', 'unreferenced': 'unreferenced rows',
              'rawOnly': 'archived only', 'unmappedMessages': 'unmapped messages'}

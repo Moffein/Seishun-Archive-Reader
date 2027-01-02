@@ -2314,6 +2314,248 @@ dialog::backdrop {
     height: 38px;
   }
 }
+/* Student Info */
+#studentInfo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 40%;
+  margin-left: auto;
+  padding: 7px 13px;
+  border-radius: 18px;
+  background: white;
+  color: #d9607a;
+  font-size: 14px;
+  font-weight: 700;
+}
+#studentInfo[hidden] {
+  display: none;
+}
+#studentInfo svg {
+  flex: none;
+  width: 1.3em;
+}
+.student-info[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 94vw);
+  height: min(760px, 90vh);
+  max-height: none;
+  overflow: hidden;
+}
+.student-info > .pink {
+  flex: none;
+}
+.student-info > .pink button {
+  font-size: 26px;
+  line-height: 1;
+}
+.student-page {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  min-height: 0;
+}
+.student-stage {
+  position: relative;
+  overflow: hidden;
+  background: #9fb7c9 center / cover no-repeat;
+}
+.student-stage > img {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+.student-stage > canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.student-stage > [hidden] {
+  display: none;
+}
+.student-styles {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 158px;
+  padding: 6px 5px 20px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(#2f3552d9, #2f355200);
+  color: white;
+  text-align: center;
+  font-size: 14px;
+}
+.student-style-choices {
+  display: grid;
+  gap: 7px;
+  margin-top: 5px;
+}
+.student-style-choices button {
+  position: relative;
+  display: block;
+  height: 54px;
+  padding: 0;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #d4d8de, white);
+  color: #47586c;
+}
+.student-style-choices :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.student-style-choices span {
+  position: absolute;
+  right: 7px;
+  bottom: 4px;
+  text-shadow: 0 0 3px white, 0 0 3px white, 0 0 3px white;
+  font-weight: 700;
+}
+.student-style-choices [aria-pressed='true'] {
+  color: #6a4d00;
+}
+.student-style-choices [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -7px;
+  width: 9px;
+  height: 18px;
+  border: solid #ffdf1f;
+  border-width: 0 5px 5px 0;
+  filter: drop-shadow(0 0 1px #6a4d00);
+  transform: rotate(40deg);
+}
+.student-copy {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px 26px;
+  outline: none;
+  overflow-wrap: anywhere;
+  user-select: text;
+  scrollbar-color: #b9caf5 transparent;
+  scrollbar-width: thin;
+}
+.student-heading small {
+  color: #587684;
+  font-size: 13px;
+  font-weight: 700;
+}
+.student-copy h2 {
+  margin: 3px 0 0;
+  font-size: 27px;
+  line-height: 1.2;
+}
+.student-heading p {
+  margin-top: 2px;
+  color: #687480;
+}
+.student-outfits,
+.student-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 13px;
+}
+.student-versions {
+  margin: 0 0 12px;
+}
+:is(.student-outfits, .student-versions) button {
+  padding: 5px 12px;
+  border-radius: 1.2em;
+  background: white;
+  font-size: 13px;
+}
+:is(.student-outfits, .student-versions) [aria-pressed='true'] {
+  background: #f08d9f;
+  color: white;
+}
+.student-copy section {
+  margin-top: 16px;
+  padding: 14px 18px 16px;
+  border-radius: 9px;
+  background: white;
+}
+.student-copy h3 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #dce8ef;
+  font-size: 15px;
+}
+.student-copy section p {
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.student-copy section > img {
+  display: block;
+  margin: 0 auto 10px;
+  max-width: 100%;
+}
+.student-weapon > img {
+  width: 360px;
+}
+.student-item > img {
+  width: 150px;
+}
+.student-copy section > strong {
+  display: block;
+  margin-bottom: 5px;
+}
+.student-copy dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px 18px;
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.student-copy dl > div {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid #e6edf2;
+}
+.student-copy dt {
+  flex: none;
+  min-width: 4.6em;
+  color: #587684;
+  font-weight: 700;
+}
+.student-copy dd {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .student-info[open] {
+    height: 94vh;
+  }
+  .student-page {
+    grid-template: minmax(0, 42%) minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .student-copy {
+    padding: 14px 14px 20px;
+  }
+  .student-styles {
+    left: 7px;
+    top: 7px;
+    width: 126px;
+    font-size: 12px;
+  }
+  .student-style-choices button {
+    height: 43px;
+  }
+  .student-copy dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #studentInfo {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
 /* Reduced motion and responsive layouts */
 /* Lines that fade in still do. */
 .reduce *:not(#captions .smooth, #dialogue.smooth #line) {

@@ -20,7 +20,8 @@ class MSBA(unittest.TestCase):
         workspace = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(contextlib.chdir(workspace))
         Path('.import').mkdir()
-        Path('.import/ScenarioScript.bin').touch()
+        for name in ('ScenarioScript', 'AcademyMessanger', 'LocalizeCharProfile'):
+            Path('.import', name + '.bin').touch()
         self.base = ROOT / 'Imports/msba/Translation'
         self.base.mkdir(parents=True)
         self.data = {

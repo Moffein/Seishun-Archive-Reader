@@ -182,7 +182,7 @@ def install(source, pack_id='msba', name=None, language='ru', fallback='en', ref
             counts[table] = len(entries)
             fields = mapped_fields(entries) if table not in (SCRIPT, CHAT) else {}
             profile = table == 'LocalizeCharProfile' and any(
-                key.endswith(('-PersonalName', '-StatusMessage')) for key in fields)
+                key.partition('-')[2] in fan_momotalk.FIELDS for key in fields)
             if momo is None and (table == CHAT or profile):
                 if archive:
                     momo = fan_momotalk.archive_index(archive)

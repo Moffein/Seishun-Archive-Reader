@@ -10,6 +10,7 @@ Assets/scenes/band.json
 Assets/scenes/frulink.json
 Assets/scenes/valentines.json
 Assets/scenes/items.json
+Assets/scenes/students.json
 .import/Localize.bin
 .import/LocalizeEtc.bin
 .import/LocalizeCharProfile.bin

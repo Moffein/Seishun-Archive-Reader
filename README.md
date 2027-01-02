@@ -23,6 +23,9 @@ Use only material you are authorized to access and display.
 
 This reader is pure vibecoded slop, use at your own risk.
 
+Forks are welcome, but should follow the rules outlined in CONTRIBUTING.md
+Do not link to keys or explain where to find them.
+
 ## Before you install
 
 - Use Windows or Linux on an x64 computer with Blue Archive installed through Steam.

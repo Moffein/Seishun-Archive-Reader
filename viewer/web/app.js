@@ -93,7 +93,7 @@ const PLACES = [-925, -435, 0, 435, 925],
 function portraitSource(model, face, height) {
   const pixels = height * (window.devicePixelRatio || 1)
   const size = [832, 1248, 1664, 2496, 3328].find((n) => n + 1 >= pixels) || 3328
-  return '/pose/' + model + '/' + face + '.webp?height=' + size + '&v=3'
+  return '/pose/' + model + '/' + face + '.webp?height=' + size + '&v=4'
 }
 function portrait(img, model, face, height) {
   img.dataset.model = model
