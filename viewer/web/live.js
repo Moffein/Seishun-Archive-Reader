@@ -19,6 +19,7 @@
     playing = null,
     fx = null, // Timeline effects, when the scene has them.
     hands = null, // In the MemoLobbies tab: what the reader's touch does to the closeup.
+    touched = false, // Whether the reader has a hand on her.
     clock = 0 // Seconds along that timeline.
   const AMBIENT = 30 // A time past the opening, with only the ambient effects left.
   // Some rigs paint their light lines in pure green, for which the game puts in a colour brighter than white. The
@@ -113,6 +114,7 @@
     fx?.dispose()
     fx = null
     hands = null
+    touched = false
     flash.style.opacity = 0
     canvas.style.background = ''
     canvas.hidden = true
@@ -153,26 +155,63 @@
     else toggles.set(event.intValue, { at: clock, track: entry.trackIndex })
   }
 
-  // Start a rig's resting animations. A background loop (BG_Loop_*) runs beside
-  // them from the first frame, through the opening animation too.
-  function rest({ state, data, toggles, opening }, opens = true) {
+  // Start a rig's resting animations.
+  function rest(rig, opens = true) {
+    const { state, data, toggles, opening, clips } = rig
     toggles.clear()
     const has = (animation) => !!data.findAnimation(animation)
-    const idle = has('Idle_01') ? 'Idle_01' : data.animations[0]?.name
+    const idle = (rig.idle = has('Idle_01') ? 'Idle_01' : data.animations[0]?.name)
     if (opens && opening) {
       state.setAnimation(0, opening, false)
       if (idle) state.addAnimation(0, idle, true, 0)
     } else if (idle) state.setAnimation(0, idle, true)
-    const loops = data.animations.filter((a) => /^BG_Loop_/i.test(a.name))
-    loops.forEach((a, i) => state.setAnimation(4 + i, a.name, true))
-    // The whale in Hoshino's aquarium: as in the game, it comes by 3 to 4 seconds after the scene begins, and from then
-    // on again and again.
-    const whale = data.animations.find((a) => /^WhaleMove_/.test(a.name)),
-      first = whale && data.findAnimation('Start_' + whale.name)
-    if (first) {
-      const wait = () => 3 + Math.random()
-      state.addAnimation(4 + loops.length, first.name, false, wait())
-      state.addAnimation(4 + loops.length, whale.name, true, first.duration + wait())
+    // Some clips are empty. The talks use the tracks below 4.
+    rig.turns = clips
+      .map((clip) => ({ ...clip, length: data.findAnimation(clip.name)?.duration ?? 0 }))
+      .filter((turn) => turn.length > 0)
+      .map((turn, i) => ({ ...turn, track: 4 + i, left: turn.first + pause(turn), on: null }))
+  }
+
+  // Beside the resting loop the game plays clips that take turns: moving backgrounds, blinks and small movements. Their
+  // settings come from the game, and how they are used was measured in recordings. The wait starts when the last turn
+  // has ended. A random clip whose turn comes during a talk or another random movement misses it, and waits anew.
+  const pause = ({ wait: [least, most] }) => least + Math.random() * (most - least)
+  const moving = (turn) => turn.on && turn.random && turn.blocks
+
+  function begin(rig, turn) {
+    const { state, turns } = rig
+    turn.rounds = 1 + Math.floor(Math.random() * ((turn.more ?? 0) + 1))
+    // A background without a wait goes round without a seam.
+    if (!turn.random && !turn.once && !turn.wait[1]) turn.rounds = Infinity
+    const repeats = turn.rounds > 1
+    if (turn.mix[0]) {
+      state.setEmptyAnimation(turn.track, 0)
+      turn.on = state.addAnimation(turn.track, turn.name, repeats, 0)
+      turn.on.mixDuration = turn.mix[0]
+    } else turn.on = state.setAnimation(turn.track, turn.name, repeats)
+    for (const other of turns) if (!other.on && turn.with.includes(other.name)) begin(rig, other)
+  }
+
+  function end({ state, turns }, turn) {
+    state.setEmptyAnimation(turn.track, turn.mix[1])
+    turn.on = null
+    turn.left = turn.once || turn.linked ? Infinity : pause(turn)
+    const next = turns.find(({ name }) => name === turn.next)
+    if (next) Object.assign(next, { linked: false, left: next.first + pause(next) })
+  }
+
+  function takeTurns(rig, delta) {
+    const { state, turns, idle } = rig
+    const now = (track) => state.getCurrent(track)?.animation
+    if (!turns?.length || opening >= 0 || now(0)?.name === rig.opening) return
+    const resting = now(0)?.name === idle && !now(1)?.duration && !(touched && rig === rigs.at(-1))
+    for (const turn of turns) {
+      if (turn.on) {
+        if (turn.on.trackTime >= turn.length * turn.rounds) end(rig, turn)
+      } else if (!turn.linked && (turn.left -= delta) <= 0) {
+        if (turn.random && (!resting || turns.some(moving))) turn.left = pause(turn)
+        else begin(rig, turn)
+      }
     }
   }
 
@@ -287,11 +326,14 @@
   }
 
   // What memo.js needs to play with a scene on screen.
-  const figure = ({ skeleton, data }) => ({
-    skeleton,
-    talks: talksOf(data),
+  const figure = (rig) => ({
+    skeleton: rig.skeleton,
+    talks: talksOf(rig.data),
     starting,
     skip,
+    // As in the game, she does not react during some of her random movements. Takane's breath is marked too, but it
+    // is a background, and she answers during it.
+    busy: () => rig.turns.some(moving),
     say(name) {
       wanted = name
       playing = null
@@ -411,7 +453,7 @@
         console.warn('Scene effects unavailable', name, error)
       }
     }
-    const load = (layer) => {
+    const load = (layer, clips = []) => {
       const atlas = manager.require(layer + '.atlas')
       const reader = new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas))
       const data = reader.readSkeletonData(manager.require(layer + '.skel'))
@@ -425,12 +467,14 @@
           speak(scene, event, options)
         },
       })
-      const rig = { skeleton, state, data, toggles, opening: openingOf(data), silent: new Map(), posing: false, pages: atlas.pages, pma: atlas.pages[0]?.pma ?? false }
+      const rig = { skeleton, state, data, toggles, opening: openingOf(data), silent: new Map(), posing: false, clips, pages: atlas.pages, pma: atlas.pages[0]?.pma ?? false }
       rest(rig)
       return rig
     }
-    rigs = paths.map((layer) => {
-      const rig = load(layer)
+    rigs = paths.map((layer, i) => {
+      // The game's stories have no random clips, not even blinks, however long they wait for an answer.
+      const clips = fx?.clips(scene.layers[i]).filter((clip) => touch || !clip.random)
+      const rig = load(layer, clips)
       rig.begin = () => {
         rig.posing = false
         rig.state.clearTracks()
@@ -543,10 +587,10 @@
 
     // The touch goes on top of the scene's own animation. What it moved must fall back once it lets go.
     function pose(skeleton, state, delta) {
-      const touched = hands && skeleton === rigs.at(-1).skeleton
-      if (touched) skeleton.setToSetupPose()
+      const touchable = hands && skeleton === rigs.at(-1).skeleton
+      if (touchable) skeleton.setToSetupPose()
       state.apply(skeleton)
-      if (touched) hands(skeleton, lay, delta)
+      if (touchable) touched = hands(skeleton, lay, delta)
     }
     function lay(animation, skeleton, time, loop, weight = 1) {
       animation.apply(skeleton, -1, time, loop, null, weight, spine.MixBlend.replace, spine.MixDirection.mixIn)
@@ -563,6 +607,7 @@
       for (const [layer, rig] of Object.entries(named)) {
         // The closeup's animation begins when the timeline reaches it.
         const step = starting && layer === fx.name ? Math.min(delta, Math.max(0, clock - fx.closeup)) : delta
+        takeTurns(rig, step)
         rig.state.update(step)
         pose(rig.skeleton, rig.state, step)
         rig.skeleton.update(step)

@@ -742,6 +742,54 @@ class Scene:
             return [balance('lift', 0.15, 0), [1/max(v, 1e-3) for v in balance('gamma', 0.8, 1)], balance('gain', 0.8, 1)]
         return None
 
+    def resting(self, rig):
+        """What the game plays beside a rig's resting loop: moving backgrounds, blinks and small movements."""
+        players = [n.parts['SpineCharacter'] for n in self.nodes if 'SpineCharacter' in n.parts]
+        player = next((p for p in players if self.game.follow(p, 'SkeletonAnimation') is rig.parts['SkeletonAnimation']), None)
+        if not player:
+            return []
+        pools, clips = self.game.tree(player), {}
+
+        def add(source, pointers, linked=False):
+            """Returns the names. Linked clips only play when another one calls them."""
+            names = []
+            for clip in [self.game.deref(source, pointer) for pointer in pointers]:
+                if not clip:
+                    continue
+                tree = self.game.tree(clip)
+                name, timing = tree['ClipName'], tree['RandomTimingIntroDelayMode']
+                names.append(name)
+                if name in clips:
+                    if not linked:
+                        clips[name].pop('linked', None)
+                    continue
+                info = clips[name] = {
+                    'name': name, 'track': tree['Track'],
+                    # Seconds before each turn, and what comes on top before the first one.
+                    'wait': [tree['RandomDelayMin'], tree['RandomDelayMax']] if timing else [0, 0],
+                    'first': tree['IntroDelayDuration'] if timing == 2 else 0,
+                    'mix': [round(tree[key], 3) for key in ('IntroMix', 'OutroMix')]}
+                if tree['PlayMode'] == 1:
+                    info['once'] = True
+                if tree['PlayMode'] == 3:  # Left out while she talks. A blink can come several times in a row.
+                    info.update(random=True, more=tree['AddRandomLoopMax'])
+                if tree['BlockInteractionOnPlay']:
+                    info['blocks'] = True
+                if linked:
+                    info['linked'] = True
+                info['with'] = add(clip, tree['SyncPlayClipObjects'], True)
+                info['next'] = next(iter(add(clip, [tree['NextClipObject']], True)), None)
+            return names
+
+        idle = pools['idleClipPool']
+        main = self.game.deref(player, idle[0]) if idle else None
+        if main:
+            add(main, self.game.tree(main)['SyncPlayClipObjects'])
+        add(player, idle[1:])
+        add(player, pools['idleBaseRandomClipPool'])
+        # Higher tracks win over lower ones.
+        return sorted(clips.values(), key=lambda clip: clip['track'])
+
     def export(self):
         self.timeline()
         rigs = [n for n in self.nodes if 'SkeletonAnimation' in n.parts]
@@ -782,6 +830,7 @@ class Scene:
                 'start': starts[0] if starts else 0, 'end': max(ends) if ends else 0, 'queues': queues,
                 # Newer rigs use a shader that takes layer colours as they are.
                 'plain': plain,
+                'clips': self.resting(rig),
                 # When the game shows the rig, and its size next to the closeup's (x and y).
                 'active': self.curves.get((rig, IS_ACTIVE)),
                 'zoom': [scaled(self.curves.get((rig, 3)), rig, i, home.scale[i]) for i in (0, 1)]}

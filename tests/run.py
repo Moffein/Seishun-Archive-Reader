@@ -32,7 +32,7 @@ GROUPS = {
         'item_matching.py', 'label_matching.py', 'menu_music.py', 'momotalk_matching.py', 'msba_import.py', 'name_matching.py',
         'previews.py', 'profile_matching.py', 'scene_layers.py', 'scenario_matching.py', 'student_lines.py', 'students.py', 'test_flatbuffer.py', 'test_setup.py',
         'translation_source.py', 'translation_startup.py', 'ui_keys_matching.py', 'videos.py',
-        'blinking.cjs', 'events.cjs', 'fan-fonts.cjs', 'fan-translations.cjs', 'lobby-lines.cjs', 'memo-motion.cjs', 'menu-music.cjs',
+        'blinking.cjs', 'events.cjs', 'fan-fonts.cjs', 'fan-translations.cjs', 'idle-clips.cjs', 'lobby-lines.cjs', 'memo-motion.cjs', 'menu-music.cjs',
         'memo-translations.cjs', 'scene-videos.cjs', 'settings.cjs', 'story-index.cjs', 'student-info.cjs', 'web-scripts.cjs'),
     'viewer': ('fan_cache_safety.py', 'hosting.py', 'portable_server.py'),
     'library': ('fan_caption_timing.py', 'fan_alignment.py'),

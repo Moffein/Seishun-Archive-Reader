@@ -1476,6 +1476,7 @@
       opening, // Seconds until the opening has finished.
       closeup: home.start,
       name: homeName,
+      clips: (rig) => data.rigs[rig]?.clips ?? [],
       // Position each rig for time t and say which are on screen.
       place(rigs, t) {
         for (const [name, rig] of Object.entries(rigs)) {

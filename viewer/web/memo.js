@@ -376,6 +376,7 @@ function memoControls(info, figure, signal) {
       stage.setPointerCapture(event.pointerId)
       return
     }
+    if (figure.busy?.()) return
     const p = point(event)
     const zone = [...special, ...hair].find((z) => inside(p, z))
     const student = !!zone || inside(p, body) || onFace(p)
@@ -455,5 +456,6 @@ function memoControls(info, figure, signal) {
       }
     }
     for (const [bone, motion] of following) follow(bone, motion, dt)
+    return !!(pointer || action)
   }
 }

@@ -12,7 +12,7 @@ FILES = {
     '.github/ISSUE_TEMPLATE/bug.md', '.github/pull_request_template.md',
     'README.md', 'CONTRIBUTING.md', 'LICENSE', 'NOTICE',
     'install.bat', 'install.sh', 'run.bat', 'run.sh',
-    'viewer/StoryIndex.cjs', 'UserAssets/music-videos.json', 'tests/Hashing/vectors.json',
+    'viewer/StoryIndex.cjs', 'viewer/web/favicon.svg', 'UserAssets/music-videos.json', 'tests/Hashing/vectors.json',
     'import/package.json', 'import/package-lock.json', 'import/requirements.txt', 'import/excludes.txt',
     'import/ui-labels.json', 'import/ui-references.json', 'import/fan-library-inputs.txt',
 }

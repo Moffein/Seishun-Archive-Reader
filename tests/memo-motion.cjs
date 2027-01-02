@@ -23,16 +23,18 @@ function stroke(fps, speeds = {}) {
   const skeleton = { findBone: () => bone, data: { findAnimation: () => null } }
   const controller = new AbortController()
   const spot = (x, y) => ({ x: x * 3072, y: y * 1728 })
-  const figure = { skeleton, talks: [], spot, quiet() {} }
+  let busy = false
+  const figure = { skeleton, talks: [], spot, quiet() {}, busy: () => busy }
   const update = context.memoControls({ zones: [zone] }, figure, controller.signal)
   const fire = (type, dx) => stage.dispatchEvent(Object.assign(new Event(type), {
     pointerId: 1, isPrimary: true, button: 0, clientX: 768 + dx, clientY: 432,
   }))
+  let touched = false
   const sample = (frames) => {
     for (let i = 0; i < frames; ++i) {
       now += 1000 / fps
       bone.y = 0 // The renderer reapplies the base pose every frame.
-      update(skeleton, () => {}, 1 / fps)
+      touched = update(skeleton, () => {}, 1 / fps)
     }
     return bone.y
   }
@@ -49,6 +51,17 @@ function stroke(fps, speeds = {}) {
   const released = sample(fps / 10)
   assert.ok(reversed < released && released < 0)
   assert.equal(sample(fps * 3), 0)
+  // She does not react during some of her own movements.
+  busy = true
+  fire('pointerdown', 0)
+  fire('pointermove', -24)
+  assert.equal(sample(fps), 0)
+  assert.equal(touched, false)
+  busy = false
+  fire('pointerdown', 0)
+  fire('pointermove', -24)
+  assert.ok(sample(fps) > 0 && touched)
+  fire('pointerup', -24)
   controller.abort()
   return { early, released }
 }
